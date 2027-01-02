@@ -1,0 +1,2327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexusFeed – Global Market Intelligence v2</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600;700&family=IBM+Plex+Sans:wght@300;400;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════
+   BLOOMBERG TERMINAL THEME
+   ══════════════════════════════════════════ */
+:root {
+  --bg: #0d0d0d;
+  --panel: #131313;
+  --panel2: #181818;
+  --border: #333333;
+  --border2: #252525;
+  --orange: #ff6a00;
+  --orange-dim: rgba(255,106,0,0.10);
+  --orange-mid: rgba(255,106,0,0.22);
+  --green: #00ff55;
+  --green-dim: rgba(0,255,85,0.08);
+  --red: #ff3355;
+  --red-dim: rgba(255,51,85,0.08);
+  --yellow: #ffd700;
+  --blue: #29b6ff;
+  --muted: #999999;
+  --muted2: #666666;
+  --text: #d8d8d8;
+  --white: #f5f5f5;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 16px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  background: var(--orange);
+  color: #000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 18px;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 2px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.topbar-left { display:flex; align-items:center; gap:16px; }
+.topbar-right { display:flex; gap: 22px; font-weight: 600; font-size: 13px; }
+.topbar-dot { width:8px; height:8px; border-radius:50%; background:#000; animation: blink 1.5s step-end infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+/* ── CLOCK BAR ── */
+.clockbar {
+  background: #161616;
+  border-bottom: 1px solid #2e2e2e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'IBM Plex Mono', monospace;
+  padding: 8px 18px;
+  position: sticky;
+  top: 34px;
+  z-index: 99;
+}
+.clockbar-clocks {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.clockbar-tz {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 32px;
+  border-right: 1px solid #2e2e2e;
+}
+.clockbar-tz:last-of-type { border-right: none; }
+.clockbar-tag {
+  color: var(--orange);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 3px;
+}
+.clockbar-val {
+  color: #f0f0f0;
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+.clockbar-dot {
+  color: var(--orange);
+  font-size: 9px;
+  animation: blink 1.5s step-end infinite;
+}
+.clockbar-date {
+  position: absolute;
+  right: 18px;
+  color: #666;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+
+/* ── TICKER STRIP ── */
+.ticker {
+  background: #1c1c1c;
+  border-bottom: 1px solid var(--border);
+  padding: 6px 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ticker-track {
+  display: inline-flex;
+  gap: 0;
+  animation: scroll-ticker 60s linear infinite;
+  will-change: transform;
+}
+.ticker-track:hover { animation-play-state: paused; }
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 26px;
+  border-right: 1px solid var(--border);
+  font-size: 14px;
+  letter-spacing: 0.3px;
+}
+.t-sym { color: var(--orange); font-weight: 700; }
+.t-val { color: var(--white); font-weight: 500; }
+.t-pos { color: var(--green); font-weight: 600; }
+.t-neg { color: var(--red); font-weight: 600; }
+.t-neu { color: #aaaaaa; }
+@keyframes scroll-ticker {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* ── MAIN SHELL ── */
+.shell {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  height: calc(100vh - 90px);
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 16px 0 40px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.sidebar::-webkit-scrollbar { width:4px; }
+.sidebar::-webkit-scrollbar-track { background:transparent; }
+.sidebar::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+.sb-section { margin-bottom: 14px; }
+.sb-label {
+  color: var(--orange);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  padding: 4px 12px 6px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sb-item {
+  padding: 5px 12px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-left: 3px solid transparent;
+  transition: all 0.12s;
+  font-size: 13px;
+}
+.sb-item:hover { background: var(--orange-dim); border-left-color: rgba(255,106,0,0.4); }
+.sb-item.active { background: var(--orange-dim); border-left-color: var(--orange); }
+.sb-item .sb-name { color: var(--white); font-weight: 500; }
+.sb-item .sb-count {
+  color: #cccccc;
+  font-size: 11px;
+  background: var(--border2);
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-weight: 600;
+}
+.sb-item.active .sb-count { background: var(--orange-mid); color: var(--orange); }
+
+.sb-ind-row {
+  padding: 7px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  border-bottom: 1px solid var(--border2);
+}
+.sb-ind-row:last-child { border-bottom: none; }
+.sb-ind-name { color: #cccccc; font-weight: 400; }
+.sb-ind-val { font-weight: 700; font-size: 14px; }
+.sb-ind-val.pos { color: var(--green); }
+.sb-ind-val.neg { color: var(--red); }
+.sb-ind-val.neu { color: #aaaaaa; }
+
+/* ── COLLAPSIBLE ECON SECTIONS IN SIDEBAR ── */
+.sb-econ-hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 14px 8px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.12s;
+}
+.sb-econ-hdr:hover { background: rgba(255,106,0,0.06); }
+.sb-econ-title {
+  font-size: 13px; font-weight: 700; letter-spacing: 2px;
+  text-transform: uppercase; display: flex; align-items: center; gap: 6px;
+}
+.sb-econ-title.usa  { color: #e05060; }
+.sb-econ-title.india { color: #ffaa44; }
+.sb-econ-arrow {
+  color: var(--orange); font-size: 11px;
+  transition: transform 0.2s; flex-shrink: 0;
+}
+.sb-econ-arrow.collapsed { transform: rotate(-90deg); }
+
+.sb-econ-body { overflow: hidden; transition: max-height 0.25s ease; }
+.sb-econ-body.collapsed { max-height: 0 !important; }
+
+.sb-econ-row {
+  padding: 6px 14px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  row-gap: 1px;
+  border-bottom: 1px solid var(--border2);
+  align-items: center;
+}
+.sb-econ-row:last-child { border-bottom: none; padding-bottom: 10px; }
+
+/* Label — top-left */
+.sb-econ-key {
+  grid-column: 1; grid-row: 1;
+  color: #c8d4e8;
+  font-size: 11.5px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  font-weight: 700;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+/* Value — top-right, bold & coloured */
+.sb-econ-val {
+  grid-column: 2; grid-row: 1;
+  font-weight: 700;
+  font-size: 14.5px;
+  white-space: nowrap;
+  text-align: right;
+  font-family: 'IBM Plex Mono', monospace;
+  letter-spacing: 0.3px;
+}
+.sb-econ-val.pos { color: #00e868; }
+.sb-econ-val.neg { color: #ff4466; }
+.sb-econ-val.neu { color: #d0d0d0; }
+
+/* Note — bottom-right, light yellow */
+.sb-econ-note {
+  grid-column: 2; grid-row: 2;
+  color: #f0e070;
+  font-size: 10.5px;
+  white-space: normal;
+  text-align: right;
+  line-height: 1.3;
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* ── MAIN CONTENT ── */
+.main { overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.main::-webkit-scrollbar { width:4px; }
+.main::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+/* ── INDICATORS / ECON PANELS ── */
+.ind-panel-hdr {
+  color: var(--orange);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ind-panel-hdr::after { content:''; flex:1; height:1px; background: linear-gradient(90deg, rgba(255,106,0,0.5), transparent); }
+
+.ind-row { display: flex; gap: 3px; flex-wrap: wrap; }
+
+.ind-cell {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  min-width: 130px;
+  flex: 1;
+  position: relative;
+  transition: border-color 0.2s;
+}
+.ind-cell::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+.ind-cell.pos::after { background: var(--green); }
+.ind-cell.neg::after { background: var(--red); }
+.ind-cell.neu::after { background: #666; }
+.ind-cell:hover { border-color: var(--orange); }
+
+.ind-name {
+  color: #aaaaaa;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+  font-weight: 500;
+}
+.ind-val {
+  color: var(--white);
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  letter-spacing: -0.5px;
+}
+.ind-chg {
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.ind-chg.pos { color: var(--green); }
+.ind-chg.neg { color: var(--red); }
+.ind-chg.neu { color: #aaaaaa; }
+
+/* ── USA / INDIA ECON PANELS ── */
+.econ-section {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  background: #101010;
+  flex-shrink: 0;
+}
+.econ-hdr {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.econ-hdr.usa { color: #e05060; }
+.econ-hdr.usa::after { content:''; flex:1; height:1px; background: linear-gradient(90deg, rgba(224,80,96,0.5), transparent); }
+.econ-hdr.india { color: #ffaa44; }
+.econ-hdr.india::after { content:''; flex:1; height:1px; background: linear-gradient(90deg, rgba(255,170,68,0.5), transparent); }
+
+/* ── CATEGORY TABS ── */
+.cat-tabs {
+  display: flex;
+  gap: 0;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  background: #101010;
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+.cat-tabs::-webkit-scrollbar { display:none; }
+.cat-tab {
+  padding: 9px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #999999;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.cat-tab:hover { color: var(--white); }
+.cat-tab.active {
+  color: var(--orange);
+  border-bottom-color: var(--orange);
+}
+
+/* ── NEWS AREA ── */
+.news-area { flex: 1; padding: 16px 18px; overflow-y: auto; }
+.news-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.news-hdr-title {
+  color: var(--orange);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.news-hdr-meta { color: #aaaaaa; font-size: 13px; }
+
+/* ── NEWSPAPER COLUMN — COMPACT STYLE ── */
+.news-col { border: 1px solid var(--border); border-radius: 3px; overflow: hidden; }
+
+.nc-item {
+  border-bottom: 1px solid #1e1e1e;
+  cursor: pointer;
+  transition: background 0.12s;
+  user-select: none;
+}
+.nc-item:last-of-type { border-bottom: none; }
+.nc-item:hover { background: rgba(255,106,0,0.04); }
+.nc-item.open { background: rgba(255,106,0,0.06); border-left: 2px solid var(--orange); }
+
+.nc-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 24px;
+  align-items: center;
+  padding: 9px 12px 9px 0;
+  gap: 4px;
+}
+.nc-num {
+  font-size: 13px; font-weight: 700;
+  color: var(--orange); opacity: 0.55;
+  font-family: 'IBM Plex Mono', monospace;
+  text-align: right; padding-right: 4px;
+}
+.nc-headline {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px; font-weight: 500;
+  color: #e8e8e8; line-height: 1.45;
+  letter-spacing: 0.1px;
+}
+.nc-arrow {
+  color: #555; font-size: 12px;
+  text-align: center; transition: transform 0.2s, color 0.15s;
+}
+.nc-item:hover .nc-arrow { color: var(--orange); }
+.nc-item.open .nc-arrow { transform: rotate(180deg); color: var(--orange); }
+
+.nc-expand-body {
+  display: none;
+  padding: 0 14px 12px 36px;
+  border-top: 1px dashed #2a2a2a;
+}
+.nc-expand-body.open { display: block; animation: fadeIn 0.18s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(-3px); } to { opacity:1; transform:translateY(0); } }
+
+.nc-meta {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 0 6px;
+}
+.nc-src {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.5px;
+  padding: 2px 7px; border-radius: 3px;
+  background: rgba(255,106,0,0.14); color: var(--orange);
+  text-transform: uppercase;
+}
+.nc-sep { color: #444; font-size: 13px; }
+.nc-time { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #666; }
+.nc-summary {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px; color: #aaaaaa;
+  line-height: 1.6; margin-bottom: 8px;
+}
+.nc-link {
+  display: inline-block;
+  font-family: 'DM Sans', sans-serif;
+  color: var(--orange); font-size: 13px; font-weight: 600;
+  text-decoration: none; letter-spacing: 0.5px;
+  border-bottom: 1px solid rgba(255,106,0,0.3);
+  padding-bottom: 1px; transition: opacity 0.15s;
+}
+.nc-link:hover { opacity: 0.7; }
+
+.no-news {
+  color: #777; font-size: 14px;
+  padding: 20px 14px; font-family: 'DM Sans', sans-serif;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ── LOADING OVERLAY ── */
+.loading-overlay {
+  position: fixed; inset: 0;
+  background: rgba(13,13,13,0.97);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 500;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+}
+.loading-overlay.visible { opacity: 1; pointer-events: all; }
+.spinner {
+  width: 36px; height: 36px;
+  border: 3px solid var(--border);
+  border-top-color: var(--orange);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 14px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text {
+  color: var(--orange); font-size: 13px;
+  letter-spacing: 2px; text-transform: uppercase;
+  font-weight: 600;
+}
+
+/* ── STATUS BAR ── */
+.statusbar {
+  background: #161616;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 18px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.5px;
+  position: sticky;
+  bottom: 0;
+  z-index: 98;
+}
+
+/* ── HAMBURGER BUTTON ── */
+.hamburger {
+  display: none;
+  flex-direction: column; justify-content: center; gap: 4px;
+  width: 32px; height: 32px; cursor: pointer;
+  padding: 4px; border-radius: 3px;
+  transition: background 0.15s; flex-shrink: 0;
+}
+.hamburger:hover { background: rgba(0,0,0,0.2); }
+.hamburger span { display: block; width: 20px; height: 2px; background: #000; border-radius: 2px; }
+
+/* ── SIDEBAR OVERLAY (mobile) ── */
+.sidebar-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7); z-index: 200;
+}
+.sidebar-overlay.open { display: block; }
+
+/* ── RESPONSIVE — Tablet ── */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 1fr; height: auto; }
+  .sidebar {
+    position: fixed; top: 0; left: -265px; bottom: 0;
+    width: 265px; z-index: 300;
+    transition: left 0.25s ease; padding-top: 50px;
+  }
+  .sidebar.open { left: 0; }
+  .hamburger { display: flex; }
+  .topbar-right span:nth-child(3) { display: none; }
+  .ind-row { flex-wrap: wrap; }
+  .ind-cell { min-width: 110px; }
+  .news-area { padding: 12px 10px; }
+  .statusbar span:first-child { font-size: 9px; letter-spacing: 0; }
+}
+
+/* ── RESPONSIVE — Mobile ── */
+@media (max-width: 600px) {
+  body { font-size: 13px; }
+  .topbar { padding: 5px 10px; }
+  .topbar-right { gap: 10px; font-size: 10px; }
+  .topbar-right span:nth-child(3), .topbar-right span:nth-child(4) { display: none; }
+  .ticker-item { padding: 0 14px; font-size: 11px; }
+  .cat-tabs { padding: 0 6px; }
+  .cat-tab { padding: 8px 10px; font-size: 12px; letter-spacing: 0.5px; }
+  .news-area { padding: 10px 8px; }
+  .news-hdr { margin-bottom: 10px; padding-bottom: 8px; }
+  .news-hdr-title { font-size: 10px; }
+  .news-hdr-meta { display: none; }
+  .nc-row { padding: 7px 8px 7px 0; }
+  .nc-headline { font-size: 13px; }
+  .nc-expand-body { padding: 0 8px 10px 30px; }
+  .statusbar { padding: 3px 8px; font-size: 9px; }
+  .statusbar span:first-child { display: none; }
+  .ind-cell { min-width: 90px; padding: 8px 10px; }
+  .ind-val { font-size: 17px; }
+}
+
+/* ── LIGHT MODE ── */
+body.light {
+  --bg: #f0f1f4;
+  --panel: #ffffff;
+  --panel2: #f7f7f8;
+  --border: #d0d4db;
+  --border2: #e2e5ea;
+  --muted: #666666;
+  --muted2: #999999;
+  --text: #1a1a1a;
+  --white: #111111;
+}
+body.light .topbar { background: #ff7a1a; }
+body.light .clockbar { background: #e8eaef; border-color: #d0d4db; }
+body.light .ticker { background: #e2e5ea; }
+body.light .statusbar { background: #e2e5ea; color: #444; }
+body.light .nc-headline { color: #111; }
+body.light .nc-summary { color: #555; }
+body.light .nc-expand-body { border-color: #d0d4db; }
+body.light .sb-econ-key { color: #555; }
+body.light .sb-ind-name { color: #555; }
+body.light .clockbar-val { color: #111; }
+body.light .cat-tab { color: #666; }
+body.light .cat-tab.active { color: var(--orange); }
+body.light .cat-tabs { background: #f0f1f4; }
+body.light .econ-section { background: #f5f5f7; }
+body.light .loading-overlay { background: rgba(240,241,244,0.97); }
+body.light .loading-text { color: #333; }
+
+/* ── THEME TOGGLE ── */
+.theme-toggle {
+  cursor: pointer; font-size: 16px; padding: 2px 6px;
+  border-radius: 4px; transition: background 0.15s;
+  user-select: none;
+}
+.theme-toggle:hover { background: rgba(0,0,0,0.15); }
+
+/* ── SEARCH BOX ── */
+.news-search {
+  padding: 0 18px 10px;
+  flex-shrink: 0;
+}
+.news-search input {
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--white);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  padding: 9px 14px 9px 36px;
+  border-radius: 4px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.news-search input::placeholder { color: var(--muted2); }
+.news-search input:focus { border-color: var(--orange); }
+.news-search-wrap {
+  position: relative;
+}
+.news-search-icon {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--muted2); font-size: 14px; pointer-events: none;
+}
+
+/* ── SCROLL-TO-TOP BUTTON ── */
+.scroll-top {
+  position: fixed; bottom: 40px; right: 20px;
+  width: 40px; height: 40px;
+  background: var(--orange);
+  color: #000; font-weight: 700; font-size: 18px;
+  border: none; border-radius: 50%;
+  cursor: pointer; z-index: 90;
+  display: none; align-items: center; justify-content: center;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+  transition: opacity 0.2s, transform 0.2s;
+}
+.scroll-top.visible { display: flex; }
+.scroll-top:hover { transform: scale(1.1); }
+
+/* ── TAB SCROLL FADE ── */
+.cat-tabs-wrap {
+  position: relative; flex-shrink: 0;
+}
+.cat-tabs-wrap::after {
+  content: ''; position: absolute;
+  top: 0; right: 0; bottom: 0; width: 50px;
+  background: linear-gradient(90deg, transparent, #101010);
+  pointer-events: none; z-index: 1;
+}
+body.light .cat-tabs-wrap::after {
+  background: linear-gradient(90deg, transparent, #f0f1f4);
+}
+
+/* ── STALE DATA BADGE ── */
+.stale-badge {
+  display: inline-block;
+  background: rgba(0,200,80,0.12);
+  color: #00c850;
+  font-size: 9px; font-weight: 700;
+  padding: 1px 4px; border-radius: 2px;
+  letter-spacing: 0.5px;
+  margin-left: 3px;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+/* ── KEYBOARD FOCUS ── */
+.sb-item:focus-visible, .nc-item:focus-visible, .cat-tab:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: -2px;
+}
+
+/* ══════════════════════════════════════
+   KEY EVENT CALENDAR STYLES
+   ══════════════════════════════════════ */
+.event-calendar-panel {
+  display: none;
+  padding: 0;
+  flex-direction: column;
+  height: 100%;
+}
+.event-calendar-panel.active { display: flex; }
+
+.ecal-header {
+  padding: 16px 20px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.ecal-title { color: var(--orange); font-size: 16px; font-weight: 700; letter-spacing: 2px; }
+.ecal-subtitle { color: var(--muted); font-size: 12px; }
+
+.ecal-filters {
+  display: flex; gap: 6px; padding: 10px 20px;
+  flex-wrap: wrap; flex-shrink: 0;
+  border-bottom: 1px solid var(--border2);
+}
+.ecal-filter-btn {
+  background: var(--panel2); border: 1px solid var(--border);
+  color: var(--muted); font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px; padding: 6px 14px; border-radius: 3px;
+  cursor: pointer; transition: all 0.15s; letter-spacing: 0.5px;
+}
+.ecal-filter-btn:hover { border-color: var(--orange); color: var(--text); }
+.ecal-filter-btn.active { background: var(--orange-dim); border-color: var(--orange); color: var(--orange); font-weight: 600; }
+
+.ecal-body {
+  flex: 1; overflow-y: auto; padding: 12px 20px 20px;
+}
+.ecal-month-group {
+  margin-bottom: 18px;
+}
+.ecal-month-label {
+  color: var(--orange); font-size: 15px; font-weight: 700;
+  letter-spacing: 2px; padding: 8px 0 10px;
+  border-bottom: 1px solid var(--border2);
+  margin-bottom: 6px;
+  position: sticky; top: 0;
+  background: var(--bg); z-index: 1;
+}
+body.light .ecal-month-label { background: var(--bg); }
+
+.ecal-event {
+  display: grid;
+  grid-template-columns: 105px 1fr auto;
+  gap: 12px; align-items: center;
+  padding: 11px 10px;
+  border-bottom: 1px solid var(--border2);
+  transition: background 0.12s;
+  border-radius: 3px;
+}
+.ecal-event:hover { background: rgba(255,106,0,0.05); }
+
+.ecal-date {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 14px; color: var(--muted); font-weight: 600;
+  white-space: nowrap;
+}
+.ecal-event-title {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 16px; color: var(--text); line-height: 1.4;
+}
+.ecal-event-meta {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+}
+.ecal-impact {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.5px;
+  padding: 3px 9px; border-radius: 3px;
+  white-space: nowrap;
+}
+.ecal-impact.high { background: rgba(255,51,85,0.15); color: var(--red); }
+.ecal-impact.medium { background: rgba(255,215,0,0.15); color: var(--yellow); }
+.ecal-impact.low { background: rgba(0,255,85,0.1); color: var(--green); }
+
+.ecal-status {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.5px;
+  padding: 3px 9px; border-radius: 3px;
+}
+.ecal-status.today { background: rgba(255,51,85,0.2); color: var(--red); animation: blink 1.5s step-end infinite; }
+.ecal-status.justpassed { background: rgba(180,100,255,0.18); color: #c084fc; border: 1px solid rgba(180,100,255,0.3); }
+.ecal-status.thisweek { background: rgba(255,106,0,0.2); color: var(--orange); }
+.ecal-status.upcoming { background: rgba(41,182,255,0.15); color: var(--blue); }
+.ecal-status.scheduled { background: rgba(255,255,255,0.05); color: var(--muted); }
+
+.ecal-region-badge {
+  font-size: 12px; font-weight: 600; padding: 2px 8px;
+  border-radius: 2px; letter-spacing: 0.5px;
+  background: rgba(255,255,255,0.06); color: var(--muted);
+}
+
+.ecal-news-section {
+  margin-top: 24px; padding-top: 16px;
+  border-top: 2px solid var(--orange-dim);
+}
+.ecal-news-title {
+  color: var(--orange); font-size: 14px; font-weight: 700;
+  letter-spacing: 2px; margin-bottom: 12px;
+}
+.ecal-news-item {
+  padding: 8px 0; border-bottom: 1px solid var(--border2);
+  cursor: pointer; transition: background 0.12s;
+}
+.ecal-news-item:hover { background: rgba(255,106,0,0.04); }
+.ecal-news-headline {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px; color: var(--text); line-height: 1.4;
+}
+.ecal-news-meta {
+  font-size: 11px; color: var(--muted); margin-top: 3px;
+}
+.ecal-news-expand {
+  display: none; padding: 8px 0 4px 0;
+}
+.ecal-news-item.open .ecal-news-expand { display: block; }
+.ecal-news-summary {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px; color: #aaa; line-height: 1.6;
+  margin-bottom: 6px;
+}
+.ecal-news-link {
+  color: var(--orange); font-size: 12px; font-weight: 600;
+  text-decoration: none; border-bottom: 1px solid rgba(255,106,0,0.3);
+}
+
+.ecal-count-badge {
+  display: inline-block; background: var(--orange);
+  color: #000; font-size: 10px; font-weight: 700;
+  padding: 1px 6px; border-radius: 8px; margin-left: 6px;
+}
+
+@media (max-width: 600px) {
+  .ecal-event { grid-template-columns: 70px 1fr; gap: 6px; }
+  .ecal-event-meta { grid-column: 1 / -1; }
+  .ecal-filters { padding: 8px 10px; }
+}
+
+/* ══════════════════════════════════════
+   X POSTS PANEL STYLES
+   ══════════════════════════════════════ */
+.xposts-panel {
+  display: none;
+  padding: 0;
+  flex-direction: column;
+  height: 100%;
+}
+.xposts-panel.active { display: flex; }
+
+.xposts-header {
+  padding: 16px 20px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-start; justify-content: space-between;
+  flex-shrink: 0;
+  gap: 12px;
+}
+.xposts-title {
+  color: #1d9bf0;
+  font-size: 16px; font-weight: 700; letter-spacing: 2px;
+}
+.xposts-subtitle { color: var(--muted); font-size: 12px; margin-top: 3px; }
+.xposts-rss-note {
+  color: #555; font-size: 11px; text-align: right;
+  background: rgba(255,255,255,0.03); border: 1px solid var(--border2);
+  padding: 4px 8px; border-radius: 3px; white-space: nowrap; flex-shrink: 0;
+}
+
+.xposts-account-filters {
+  display: flex; gap: 6px; padding: 10px 20px;
+  flex-wrap: wrap; flex-shrink: 0;
+  border-bottom: 1px solid var(--border2);
+  overflow-x: auto; scrollbar-width: none;
+}
+.xposts-account-filters::-webkit-scrollbar { display: none; }
+.xacc-filter {
+  background: var(--panel2); border: 1px solid var(--border);
+  color: var(--muted); font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px; padding: 5px 12px; border-radius: 3px;
+  cursor: pointer; transition: all 0.15s; white-space: nowrap;
+}
+.xacc-filter:hover { border-color: #1d9bf0; color: var(--text); }
+.xacc-filter.active { background: rgba(29,155,240,0.15); border-color: #1d9bf0; color: #1d9bf0; font-weight: 600; }
+
+.xposts-body {
+  flex: 1; overflow-y: auto; padding: 12px 20px 20px;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+
+.xpost-card {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  background: var(--panel2);
+  transition: border-color 0.15s, background 0.15s;
+  cursor: default;
+}
+.xpost-card:hover { border-color: #1d9bf0; background: rgba(29,155,240,0.04); }
+
+.xpost-account-row {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 10px;
+}
+.xpost-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; color: #fff;
+  flex-shrink: 0; letter-spacing: 0.5px;
+}
+.xpost-name { font-weight: 700; font-size: 15px; color: var(--text); }
+.xpost-handle { font-size: 13px; color: var(--muted); }
+.xpost-tag {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.5px;
+  padding: 2px 8px; border-radius: 3px;
+  background: rgba(29,155,240,0.15); color: #1d9bf0;
+  margin-left: auto;
+}
+.xpost-time {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px; color: #555; flex-shrink: 0;
+}
+
+.xpost-text {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px; line-height: 1.6;
+  color: var(--text);
+  margin-bottom: 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.xpost-footer {
+  display: flex; align-items: center; gap: 12px;
+}
+.xpost-link {
+  font-size: 13px; color: #1d9bf0; text-decoration: none;
+  font-weight: 600; border-bottom: 1px solid rgba(29,155,240,0.3);
+  transition: color 0.15s;
+}
+.xpost-link:hover { color: #60c6ff; border-bottom-color: #60c6ff; }
+
+.xposts-empty {
+  text-align: center; padding: 60px 20px;
+  color: var(--muted); font-size: 14px; line-height: 1.8;
+}
+.xposts-empty .x-big { font-size: 48px; display: block; margin-bottom: 12px; opacity: 0.3; }
+
+.xposts-no-data-note {
+  background: rgba(29,155,240,0.08); border: 1px solid rgba(29,155,240,0.2);
+  border-radius: 6px; padding: 12px 16px; margin-bottom: 16px;
+  font-size: 13px; color: #60a5fa; line-height: 1.7;
+}
+
+.xpost-divider {
+  text-align: center; color: #333; font-size: 12px;
+  padding: 6px 0; letter-spacing: 2px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Loading Market Data…</div>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="hamburger" onclick="toggleSidebar()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="topbar-dot"></div>
+    <span>🌐 NEXUSFEED</span>
+  </div>
+  <div class="topbar-right">
+    <span>🔴 LIVE FEED</span>
+    <span>📅 January 02, 2027 at 10:16 PM IST</span>
+    <span>✅ 107 ARTICLES</span>
+    <span class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode">🌓</span>
+  </div>
+</div>
+
+<!-- CLOCK BAR -->
+<div class="clockbar">
+  <div class="clockbar-clocks">
+    <div class="clockbar-tz">
+      <span class="clockbar-tag">CST</span>
+      <span class="clockbar-val" id="clockCST">--:--:--</span>
+      <span class="clockbar-dot">●</span>
+    </div>
+    <div class="clockbar-tz">
+      <span class="clockbar-tag">IST</span>
+      <span class="clockbar-val" id="clockIST">--:--:--</span>
+      <span class="clockbar-dot">●</span>
+    </div>
+    <div class="clockbar-tz">
+      <span class="clockbar-tag">SGT</span>
+      <span class="clockbar-val" id="clockSGT">--:--:--</span>
+      <span class="clockbar-dot">●</span>
+    </div>
+  </div>
+  <div class="clockbar-date" id="clockbarDate">--</div>
+</div>
+
+<!-- TICKER STRIP -->
+<div class="ticker">
+  <div class="ticker-track" id="tickerTrack">
+    <!-- populated by JS -->
+  </div>
+</div>
+
+<!-- SIDEBAR OVERLAY (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<!-- MAIN SHELL -->
+<div class="shell">
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <div class="sidebar">
+
+    <!-- 1. CATEGORIES ── -->
+    <div class="sb-section">
+      <div class="sb-label">▶ CATEGORIES</div>
+      <div class="sb-item active" id="sb-markets"            onclick="switchCat('markets',this)" tabindex="0" role="button">
+        <span class="sb-name">📊 Markets</span>
+        <span class="sb-count">10</span>
+      </div>
+      <div class="sb-item" id="sb-macro_policy"      onclick="switchCat('macro_policy',this)" tabindex="0" role="button">
+        <span class="sb-name">💰 Macro & Policy</span>
+        <span class="sb-count">3</span>
+      </div>
+      <div class="sb-item" id="sb-banking_fx"        onclick="switchCat('banking_fx',this)" tabindex="0" role="button">
+        <span class="sb-name">🏦 Banking & FX</span>
+        <span class="sb-count">10</span>
+      </div>
+      <div class="sb-item" id="sb-bonds_rates"       onclick="switchCat('bonds_rates',this)" tabindex="0" role="button">
+        <span class="sb-name">📈 Bonds & Rates</span>
+        <span class="sb-count">10</span>
+      </div>
+      <div class="sb-item" id="sb-commodities_energy" onclick="switchCat('commodities_energy',this)" tabindex="0" role="button">
+        <span class="sb-name">📦 Commodities & Energy</span>
+        <span class="sb-count">5</span>
+      </div>
+      <div class="sb-item" id="sb-india"             onclick="switchCat('india',this)" tabindex="0" role="button">
+        <span class="sb-name">🇮🇳 India</span>
+        <span class="sb-count">10</span>
+      </div>
+      <div class="sb-item" id="sb-corporate"         onclick="switchCat('corporate',this)" tabindex="0" role="button">
+        <span class="sb-name">🏢 Corporate</span>
+        <span class="sb-count">1</span>
+      </div>
+      <div class="sb-item" id="sb-geopolitical"      onclick="switchCat('geopolitical',this)" tabindex="0" role="button">
+        <span class="sb-name">🌍 Geopolitical</span>
+        <span class="sb-count">5</span>
+      </div>
+      <div class="sb-item" id="sb-crypto"            onclick="switchCat('crypto',this)" tabindex="0" role="button">
+        <span class="sb-name">📉 Crypto & Web3</span>
+        <span class="sb-count">10</span>
+      </div>
+      <div class="sb-item" id="sb-tech_ai"           onclick="switchCat('tech_ai',this)" tabindex="0" role="button">
+        <span class="sb-name">🤖 Tech & AI</span>
+        <span class="sb-count">10</span>
+      </div>
+      <div class="sb-item" id="sb-asia_china"        onclick="switchCat('asia_china',this)" tabindex="0" role="button">
+        <span class="sb-name">🌏 Asia & China</span>
+        <span class="sb-count">10</span>
+      </div>
+      <div class="sb-item" id="sb-europe_uk"         onclick="switchCat('europe_uk',this)" tabindex="0" role="button">
+        <span class="sb-name">🇪🇺 Europe & UK</span>
+        <span class="sb-count">10</span>
+      </div>
+      <div class="sb-item" id="sb-esg_climate"       onclick="switchCat('esg_climate',this)" tabindex="0" role="button">
+        <span class="sb-name">🌱 ESG & Climate</span>
+        <span class="sb-count">10</span>
+      </div>
+      <div class="sb-item" id="sb-latam"             onclick="switchCat('latam',this)" tabindex="0" role="button">
+        <span class="sb-name">🌎 LATAM</span>
+        <span class="sb-count">3</span>
+      </div>
+      <div class="sb-item" id="sb-event_calendar"    onclick="switchCat('event_calendar',this)" tabindex="0" role="button">
+        <span class="sb-name">📅 Event Calendar</span>
+        <span class="sb-count" id="ecal-sidebar-count">--</span>
+      </div>
+      <div class="sb-item" id="sb-x_posts"            onclick="switchCat('x_posts',this)" tabindex="0" role="button">
+        <span class="sb-name">𝕏 X Posts</span>
+        <span class="sb-count" id="xposts-sidebar-count">--</span>
+      </div>
+    </div>
+
+    <!-- 2. INDIA ECONOMIC (collapsible) ── -->
+    <div class="sb-section">
+      <div class="sb-econ-hdr" onclick="toggleEcon('india')">
+        <span class="sb-econ-title india">🇮🇳 INDIA ECONOMIC</span>
+        <span class="sb-econ-arrow" id="arrow-india">▼</span>
+      </div>
+      <div class="sb-econ-body" id="body-india">
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">Repo Rate</span>
+          <span class="sb-econ-val neu" id="sbv-reporate">--</span>
+          <span class="sb-econ-note" id="sbn-reporate">loading…</span>
+        </div>
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">CPI</span>
+          <span class="sb-econ-val neu" id="sbv-india-cpi">--</span>
+          <span class="sb-econ-note" id="sbn-india-cpi">loading…</span>
+        </div>
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">WPI</span>
+          <span class="sb-econ-val neu" id="sbv-india-wpi">--</span>
+          <span class="sb-econ-note" id="sbn-india-wpi">loading…</span>
+        </div>
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">Unemployment</span>
+          <span class="sb-econ-val neu" id="sbv-india-unemp">--</span>
+          <span class="sb-econ-note" id="sbn-india-unemp">loading…</span>
+        </div>
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">Mfg PMI</span>
+          <span class="sb-econ-val pos" id="sbv-india-pmi">--</span>
+          <span class="sb-econ-note" id="sbn-india-pmi">loading…</span>
+        </div>
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">GDP Growth</span>
+          <span class="sb-econ-val pos" id="sbv-india-gdp">--</span>
+          <span class="sb-econ-note" id="sbn-india-gdp">loading…</span>
+        </div>
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">Fiscal Deficit</span>
+          <span class="sb-econ-val neu" id="sbv-india-fiscal">--</span>
+          <span class="sb-econ-note" id="sbn-india-fiscal">loading…</span>
+        </div>
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">USD/INR</span>
+          <span class="sb-econ-val neu" id="sbv-usdinr2">₹--</span>
+          <span class="sb-econ-note" id="sbn-usdinr2">live</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. USA ECONOMIC (collapsible) ── -->
+    <div class="sb-section">
+      <div class="sb-econ-hdr" onclick="toggleEcon('usa')">
+        <span class="sb-econ-title usa">🇺🇸 USA ECONOMIC</span>
+        <span class="sb-econ-arrow" id="arrow-usa">▼</span>
+      </div>
+      <div class="sb-econ-body" id="body-usa">
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">Fed Funds Rate</span>
+          <span class="sb-econ-val neu" id="sbv-fedfunds">4.25–4.50%</span>
+          <span class="sb-econ-note" id="sbn-fedfunds">Target range</span>
+        </div>
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">FOMC Next</span>
+          <span class="sb-econ-val neu" id="sbv-fomc">Apr 28–29</span>
+          <span class="sb-econ-note" id="sbn-fomc">2026</span>
+        </div>
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">CPI YoY</span>
+          <span class="sb-econ-val neu" id="sbv-cpi">--</span>
+          <span class="sb-econ-note" id="sbn-cpi">loading…</span>
+        </div>
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">Core CPI</span>
+          <span class="sb-econ-val neu" id="sbv-corecpi">--</span>
+          <span class="sb-econ-note" id="sbn-corecpi">loading…</span>
+        </div>
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">GDP Growth</span>
+          <span class="sb-econ-val neu" id="sbv-gdp">--</span>
+          <span class="sb-econ-note" id="sbn-gdp">loading…</span>
+        </div>
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">Unemployment</span>
+          <span class="sb-econ-val neu" id="sbv-unemployment">--</span>
+          <span class="sb-econ-note" id="sbn-unemployment">loading…</span>
+        </div>
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">NFP</span>
+          <span class="sb-econ-val neu" id="sbv-nfp">--</span>
+          <span class="sb-econ-note" id="sbn-nfp">loading…</span>
+        </div>
+        <div class="sb-econ-row">
+          <span class="sb-econ-key">PPI YoY</span>
+          <span class="sb-econ-val neu" id="sbv-ppi">--</span>
+          <span class="sb-econ-note" id="sbn-ppi">loading…</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. LIVE PRICES ── -->
+    <div class="sb-section">
+      <div class="sb-label">▶ LIVE PRICES</div>
+      <div class="sb-ind-row"><span class="sb-ind-name">S&amp;P 500</span>    <span class="sb-ind-val neu" id="sbv-sp500">--</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">Dow Jones</span>   <span class="sb-ind-val neu" id="sbv-dow">--</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">Nasdaq</span>      <span class="sb-ind-val neu" id="sbv-nasdaq">--</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">VIX</span>         <span class="sb-ind-val neu" id="sbv-vix">--</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">10Y Yield</span>   <span class="sb-ind-val neu" id="sbv-us10y">--</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">2Y Yield</span>    <span class="sb-ind-val neu" id="sbv-us2y">--</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">Nifty 50</span>    <span class="sb-ind-val neu" id="sbv-nifty">--</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">Sensex</span>      <span class="sb-ind-val neu" id="sbv-sensex">--</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">USD/INR</span>     <span class="sb-ind-val neu" id="sbv-usdinr">--</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">Crude Oil</span>   <span class="sb-ind-val neu" id="sbv-oil">--</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">Gold</span>        <span class="sb-ind-val neu" id="sbv-gold">--</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">Silver</span>      <span class="sb-ind-val neu" id="sbv-silver">--</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">USD Index</span>   <span class="sb-ind-val neu" id="sbv-dollar">--</span></div>
+    </div>
+
+    <!-- Sources ── -->
+    <div class="sb-section">
+      <div class="sb-label">▶ SOURCES</div>
+      <div class="sb-ind-row"><span class="sb-ind-name">CNBC</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">MarketWatch</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">Reuters</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">Economic Times</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">MoneyControl</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">Yahoo Finance</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">Google News</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">Federal Reserve</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">CoinTelegraph</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">CoinDesk</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">Reuters UK</span></div>
+      <div class="sb-ind-row"><span class="sb-ind-name">Reuters China</span></div>
+    </div>
+
+  </div><!-- /sidebar -->
+
+  <!-- ═══ MAIN ═══ -->
+  <div class="main">
+
+    <!-- Hidden elements kept for JS ticker/sidebar updates (panel removed – prices shown in sidebar + ticker) -->
+    <div style="display:none">
+      <span id="card-gift-nifty"></span><span id="val-gift-nifty"></span><span id="chg-gift-nifty"></span>
+      <span id="card-dow"></span><span id="val-dow"></span><span id="chg-dow"></span>
+      <span id="card-sp500"></span><span id="val-sp500"></span><span id="chg-sp500"></span>
+      <span id="card-nasdaq"></span><span id="val-nasdaq"></span><span id="chg-nasdaq"></span>
+      <span id="card-vix"></span><span id="val-vix"></span><span id="chg-vix"></span>
+      <span id="card-us10y"></span><span id="val-us10y"></span><span id="chg-us10y"></span>
+      <span id="card-us2y"></span><span id="val-us2y"></span><span id="chg-us2y"></span>
+      <span id="card-oil"></span><span id="val-oil"></span><span id="chg-oil"></span>
+      <span id="card-dollar"></span><span id="val-dollar"></span><span id="chg-dollar"></span>
+      <span id="card-gold"></span><span id="val-gold"></span><span id="chg-gold"></span>
+      <span id="card-silver"></span><span id="val-silver"></span><span id="chg-silver"></span>
+    </div>
+
+    <!-- ── CATEGORY TABS ── -->
+    <div class="cat-tabs-wrap">
+    <div class="cat-tabs" id="catTabs">
+      <div class="cat-tab active" id="tab-markets"           onclick="switchCat('markets',null)" tabindex="0" role="tab">📊 MARKETS</div>
+      <div class="cat-tab"        id="tab-macro_policy"      onclick="switchCat('macro_policy',null)" tabindex="0" role="tab">💰 MACRO</div>
+      <div class="cat-tab"        id="tab-banking_fx"        onclick="switchCat('banking_fx',null)" tabindex="0" role="tab">🏦 BANKING & FX</div>
+      <div class="cat-tab"        id="tab-bonds_rates"       onclick="switchCat('bonds_rates',null)" tabindex="0" role="tab">📈 BONDS</div>
+      <div class="cat-tab"        id="tab-commodities_energy" onclick="switchCat('commodities_energy',null)" tabindex="0" role="tab">📦 COMMODITIES</div>
+      <div class="cat-tab"        id="tab-india"             onclick="switchCat('india',null)" tabindex="0" role="tab">🇮🇳 INDIA</div>
+      <div class="cat-tab"        id="tab-corporate"         onclick="switchCat('corporate',null)" tabindex="0" role="tab">🏢 CORPORATE</div>
+      <div class="cat-tab"        id="tab-geopolitical"      onclick="switchCat('geopolitical',null)" tabindex="0" role="tab">🌍 GEOPOLITICAL</div>
+      <div class="cat-tab"        id="tab-crypto"            onclick="switchCat('crypto',null)" tabindex="0" role="tab">📉 CRYPTO</div>
+      <div class="cat-tab"        id="tab-tech_ai"           onclick="switchCat('tech_ai',null)" tabindex="0" role="tab">🤖 TECH & AI</div>
+      <div class="cat-tab"        id="tab-asia_china"        onclick="switchCat('asia_china',null)" tabindex="0" role="tab">🌏 ASIA & CHINA</div>
+      <div class="cat-tab"        id="tab-europe_uk"         onclick="switchCat('europe_uk',null)" tabindex="0" role="tab">🇪🇺 EUROPE & UK</div>
+      <div class="cat-tab"        id="tab-esg_climate"       onclick="switchCat('esg_climate',null)" tabindex="0" role="tab">🌱 ESG & CLIMATE</div>
+      <div class="cat-tab"        id="tab-latam"             onclick="switchCat('latam',null)" tabindex="0" role="tab">🌎 LATAM</div>
+      <div class="cat-tab"        id="tab-event_calendar"    onclick="switchCat('event_calendar',null)" tabindex="0" role="tab">📅 EVENT CALENDAR</div>
+      <div class="cat-tab"        id="tab-x_posts"           onclick="switchCat('x_posts',null)" tabindex="0" role="tab">𝕏 X POSTS</div>
+    </div>
+    </div>
+
+    <!-- ── SEARCH BOX ── -->
+    <div class="news-search">
+      <div class="news-search-wrap">
+        <span class="news-search-icon">🔍</span>
+        <input type="text" id="newsSearchInput" placeholder="Filter headlines…" oninput="filterNews()" />
+      </div>
+    </div>
+
+    <!-- ── NEWS AREA ── -->
+    <div class="news-area" id="newsPanel">
+      <div class="news-hdr">
+        <span class="news-hdr-title" id="newsTitle">▶ MARKET UPDATES</span>
+        <span class="news-hdr-meta" id="newsSubtitle">Click headline to expand · January 02, 2027 at 10:16 PM IST</span>
+      </div>
+      <div class="news-col" id="newsCol"></div>
+    </div>
+
+    <!-- ── EVENT CALENDAR PANEL ── -->
+    <div class="event-calendar-panel" id="eventCalendarPanel">
+      <div class="ecal-header">
+        <div>
+          <div class="ecal-title">📅 KEY EVENT CALENDAR</div>
+          <div class="ecal-subtitle">Market-moving dates · Auto-generated January 02, 2027 at 10:16 PM IST</div>
+          <div class="ecal-subtitle" id="ecalSource" style="margin-top:2px;font-size:10px"></div>
+        </div>
+      </div>
+      <div class="ecal-filters" id="ecalFilters">
+        <button class="ecal-filter-btn active" onclick="filterEvents('all')">ALL</button>
+        <button class="ecal-filter-btn" onclick="filterEvents('India')">🇮🇳 INDIA</button>
+        <button class="ecal-filter-btn" onclick="filterEvents('USA')">🇺🇸 USA</button>
+        <button class="ecal-filter-btn" onclick="filterEvents('Europe')">🇪🇺 EUROPE</button>
+        <button class="ecal-filter-btn" onclick="filterEvents('Asia')">🌏 ASIA</button>
+        <button class="ecal-filter-btn" onclick="filterEvents('Global')">🌍 GLOBAL</button>
+        <button class="ecal-filter-btn" onclick="filterEvents('HIGH')">🔴 HIGH IMPACT</button>
+      </div>
+      <div class="ecal-body" id="ecalBody">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- ── X POSTS PANEL ── -->
+    <div class="xposts-panel" id="xPostsPanel">
+      <div class="xposts-header">
+        <div>
+          <div class="xposts-title">𝕏 X POSTS</div>
+          <div class="xposts-subtitle">Last 2 days · <span id="xposts-count-label">--</span> posts · Auto-refreshes on each script run</div>
+        </div>
+        <div class="xposts-rss-note">⚡ Via free RSS bridge · No X account needed</div>
+      </div>
+      <div class="xposts-account-filters" id="xAccountFilters">
+        <button class="xacc-filter active" onclick="filterXPosts('all', this)">ALL</button>
+        <!-- Account buttons populated by JS -->
+      </div>
+      <div class="xposts-body" id="xPostsBody">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    </div><!-- /main -->
+</div><!-- /shell -->
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <span>NEXUSFEED v2 · RSS FEEDS: 46 SOURCES · 14 CATEGORIES · AUTO-REFRESH: 5 MIN · NOT FINANCIAL ADVICE</span>
+  <span id="statusClock">--:-- IST</span>
+</div>
+
+<!-- SCROLL-TO-TOP -->
+<button class="scroll-top" id="scrollTopBtn" onclick="scrollToTop()" title="Back to top">↑</button>
+
+<!-- ══════════════════════════════════════════
+     SCRIPTS
+══════════════════════════════════════════ -->
+<script>
+// ── All news injected by Python ──
+const NEWS_DATA = {"markets": {"label": "📊 MARKETS & EARNINGS", "items": [{"title": "The Stock Market Is Doing Something for the First Time in 15 Years, and History Strongly Suggests a Big Move Is Imminent", "source": "Yahoo Finance", "time": "50 min ago", "summary": "The S&amp;P 500 is making dubious history before our eyes.", "link": "https://www.fool.com/investing/2027/01/02/stock-market-is-doing-something-for-first-time-in-15-years-history-strongly-suggests-big-move-is-imminent/?.tsrc=rss"}, {"title": "What Does An Hour Of Your Work Buy?", "source": "Yahoo Finance", "time": "56 min ago", "summary": "How long do you have to work to earn the price of the S&amp;P 500, the main US stock index? In early 2009 it stood at $735. At $18.44 an hour, typical pay then, that took 40 hours. At the end of November 2026 it stood at $7,345. At $32.86 an hour, typical pay now, that takes 224 hours.", "link": "https://www.trefis.com/stock/spy/articles/640858/what-does-an-hour-of-your-work-buy/2027-01-02?.tsrc=rss"}, {"title": "Warren Buffett Left Investors With 1 Final Stock Market Warning. History Says He&#x27;s Right.", "source": "Yahoo Finance", "time": "1 hour ago", "summary": "More market volatility could be coming, and the right strategy is more important than ever.", "link": "https://www.fool.com/investing/2027/01/02/warren-buffett-left-investors-with-1-final-stock-market-warning-history-says-he-s-right/?.tsrc=rss"}, {"title": "If You&#x27;d Invested $5,000 in the Vanguard S&amp;P 500 ETF (VOO) 15 Years Ago, Here&#x27;s What You&#x27;d Have Today", "source": "Yahoo Finance", "time": "1 hour ago", "summary": "Hint: You would have enjoyed a gain of more than 500%.", "link": "https://www.fool.com/investing/2027/01/02/if-you-d-invested-usd5-000-in-the-vanguard-s-and-p-500-etf-voo-15-years-ago-here-s-what-you-d-have-today/?.tsrc=rss"}, {"title": "President Donald Trump Just Called the Federal Reserve &quot;Our Country&#x27;s Most Dangerous Enemy&quot; -- but He&#x27;s Completely Missed the Mark on Inflation", "source": "Yahoo Finance", "time": "2 hours ago", "summary": "President Trump is overlooking three sources of entrenched inflation.", "link": "https://www.fool.com/investing/2027/01/02/donald-trump-just-called-federal-reserve-most-dangerous-enemy-but-hes-completely-missed-mark-on-inflation/?.tsrc=rss"}, {"title": "Prediction: Top Fidelity Strategist Says These 3 Investments Could Drive Big Growth in 2027", "source": "Yahoo Finance", "time": "3 hours ago", "summary": "If you’re still bullish on the AI trade despite recent sell-offs, these three sector-specific plays could be ready for big growth in 2027.", "link": "https://www.fool.com/investing/2027/01/02/prediction-top-fidelity-strategist-says-these-3-investments-could-drive-big-growth-in-2027/?.tsrc=rss"}, {"title": "Hims &amp; Hers Fell 63% in 2026 While Moderna Rose 765%: Which Is the Better Buy?", "source": "Yahoo Finance", "time": "4 hours ago", "summary": "Key TakeawaysHims &amp; Hers fell 63% in 2026 as branded weight-loss drugs from Novo Nordisk and Eli Lilly cut into its margins, while Moderna rose 765% after its cancer vaccine succeeded in a Phase 3 trial. Hims trades at about 32x forward earnings on estimates that have more than halved since November, and Moderna trades at 43x forward sales, against a five-year average of 9x.", "link": "https://www.tikr.com/blog/hims-hers-fell-63-in-2026-while-moderna-rose-731-which-is-the-better-buy?ref=yahoofinance&amp;tlnk=yf-270102-7g2jqm8r&amp;.tsrc=rss"}, {"title": "65% of Berkshire Hathaway&#x27;s Stock Portfolio Sits in 5 Companies, and 2 of Them Beat the S&amp;P 500 in 2026. Which One Is the Best Buy Now?", "source": "Yahoo Finance", "time": "5 hours ago", "summary": "Warren Buffett never believed in diversification for the portfolio he managed. He was right not to hedge his bets.", "link": "https://www.fool.com/investing/2027/01/02/65-of-berkshire-hathaways-stock-portfolio-sits-in-5-companies-and-2-of-them-beat-the-sp-500-in-2026-which-one-is-the-best-buy-now/?.tsrc=rss"}, {"title": "The Hottest Sector in the Market Isn’t AI. It’s Up 40% vs. 13%", "source": "Yahoo Finance", "time": "6 hours ago", "summary": "Here’s the full sector scoreboard.", "link": "https://www.fool.com/investing/2027/01/02/the-hottest-sector-in-the-market-isn-t-ai-it-s-up-40-vs-13/?.tsrc=rss"}, {"title": "Warren Buffett Said Buy This Vanguard Index Fund -- It Could Turn $500 Per Month Into $961,000", "source": "Yahoo Finance", "time": "6 hours ago", "summary": "Investors can make a fortune in the stock market by simply holding an S&amp;P 500 index fund for decades.", "link": "https://www.fool.com/investing/2027/01/02/warren-buffett-said-buy-vanguard-index-fund-turn-500-to-961100/?.tsrc=rss"}]}, "macro_policy": {"label": "💰 MACRO & POLICY", "items": [{"title": "From Make in India to Global Markets: The Corporate Export Challenge for India Inc. - The Policy Edge", "source": "Google News", "time": "7 hours ago", "summary": "From Make in India to Global Markets: The Corporate Export Challenge for India Inc.  The Policy Edge", "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxORDJyTFJ5RHN0T1ljVXNVbHFFeG43UklQeE1fRFU5dFFQZE5HdWFaOGtyRVEzcm9WWmhsSW5FRVBrNGJidm9mNG52VWdCWl9tTlRmdmpMZVlPMlVPYjM2dVduT09uSFBfREI5dGRxRWh0TDNEWWhoUnRudE5qWHBuREVtUjlJYWUxZkUwQ1JxNjV5S0txT2pGbVZSU0ZXd3dBRFJKNm4ySzFmZjdONmc?oc=5"}, {"title": "China Condemns U.S. Law Barring Chinese Cars as WTO Violation, Signals Retaliation - BigGo Finance", "source": "Google News", "time": "14 hours ago", "summary": "China Condemns U.S. Law Barring Chinese Cars as WTO Violation, Signals Retaliation  BigGo Finance", "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTE9pZ09PSVUxOFlvVXkyLVZrZC1WTGk1OEhMeXo3SDNjazdmck5fa3RjSXhJaTB6US14M2pBZjZzTk1MOGV4c0wtUXZOQWR2MHRSZ0hrRkg3S3hSWENlTk1QQVVYUGd0Y0ZmVzZYR2Exa09jc3FsbVE?oc=5"}, {"title": "China Vows Retaliation Over US Ban on Chinese Vehicles - Tempo.co English", "source": "Google News", "time": "6 hours ago", "summary": "China Vows Retaliation Over US Ban on Chinese Vehicles  Tempo.co English", "link": "https://news.google.com/rss/articles/CBMijwFBVV95cUxPTUtQLWtSVUowZDc5MFNpWHl6ZnMxV1lXTGk4NG9RNnRkbFNXdHlBWGhSeGdrRDdoWmY5a1FMOFdSYXpmQWM4azF4XzZZanBBWjVOU2tRZlhSTW5IaTkyRTY0Q3RjZW1IcVdsTUk1Y3h1VHhKcmQ1LUxlRjJwbVkzajItTTFid0YwZDhvNFlSUQ?oc=5"}]}, "banking_fx": {"label": "🏦 BANKING & FX", "items": [{"title": "USD/JPY Forecast: Will Yen Weakness Extend Into 2027? - www.stonex.com", "source": "Google News", "time": "6 hours ago", "summary": "USD/JPY Forecast: Will Yen Weakness Extend Into 2027?  www.stonex.com", "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxPMkZKa3NYWnRndFZKQ05mZXp2MUN6M3EyWEp6OVFLVmRJZzI1eWhRQ2VLUHhWRklrWkVrMk5FYkhPc2piZVZtVnY4dllrTVJ1dnlKWlhoUGNyYUhDRFF4cWF2SHRsMVZGZFJybEdKV29MRE9JMDBhWmk4ZjRLTWpoTTU1bnlOMFYyZlU0bF9PY0FzM1ZVak1DTk1NdXdwNlBa?oc=5"}, {"title": "The BOJ Hikes, but Traders Are Giving Up on the Yen - Forex.com", "source": "Google News", "time": "4 hours ago", "summary": "The BOJ Hikes, but Traders Are Giving Up on the Yen  Forex.com", "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxPdE01ZVZKRW1jS1h3cmg4UWZ1c1VmUTlyVE1CNlVDQ3U0bjAzRVJwSER5Rkx2ay1kUFpSb2pMb0x2NVBmWHhuU0JsY1dHMEhVUUtMTlBDRVVieDNwbFoxdG9RYWRwLW5CRy1iWmJpTnNjUVd5WE9zZ2ZoN2tKTHdtS0hrdnR2QXdqdWJGaW1VcUl1dGxSdkR1dE5lOG9sdw?oc=5"}, {"title": "GBP/USD, DAX Forecast: Two trades to watch - www.stonex.com", "source": "Google News", "time": "1 hour ago", "summary": "GBP/USD, DAX Forecast: Two trades to watch  www.stonex.com", "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxQSktNb1J0SHg5bFpmTUhDdGM0OGtsY1M4d3lBMnFiempENGJlNnl3QTdSZkhvMnlENW1kTGVhQU5PWHZfSXVSOFBhYmtGZXZFSE5uekYwSklGeDVHaEtMREdiN0kzUEYtd1BGY1M1Vlk1YWg3eWZwQUxwaGZMbC1TNjR3MFhkcV8yLWJoOG1vLW1sZ3ZpQnpVck04OA?oc=5"}, {"title": "EUR/USD weekly outlook: ECB hike in focus after eighth straight weekly loss - Forex.com", "source": "Google News", "time": "5 hours ago", "summary": "EUR/USD weekly outlook: ECB hike in focus after eighth straight weekly loss  Forex.com", "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOSHY5UnVlYWtNOW9zNFJ2bjNCWU5NSGR3LUVoSGZOOXN6QWFhVjNvcmt0ZDZES3NiTTA2OGp4TkZwTW9LMUVib0s5RFR1eWhxN201S1k1X3NDbEtUblZueTJLRmdqZ25lYk9wVDBxSmI4Y25vOFFlSEluTjllZVZZeUJTX0RUV2ZLenVkNk1Hc3pkdkV6R3lUTDZsbkhYR0hxRDJKcV9Vdy12azM3cUZnLVZ1b1ZOSE5ZZWUyTU9R?oc=5"}, {"title": "USD/JPY Price Forecast — USDJPY (162.92) 163.99 Upside Target on 5.21% Treasury Yield and Intervention Risk - TradingNEWS", "source": "Google News", "time": "19 hours ago", "summary": "USD/JPY Price Forecast — USDJPY (162.92) 163.99 Upside Target on 5.21% Treasury Yield and Intervention Risk  TradingNEWS", "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxPQkVjNzBHeWpZUkNpUnN3TkppYnRZUUVPMnhFVUVNSmQxbFVZT1c4VFRxU3RYNlZUNXVxTWhad2pRbkZRYkNadVE0MHBMVXc5S2JGSUQyUzNvdjgzbWg3OTBOdS1DWTR2R2VMRU9xa3pQRzdaQ2RGOTV6MDY4WnlleVlmbWI2VDFrMFM2dHBzNGtxRUFIYVEzckYxVzByaWJaYlpCQnM2LUF0Qy1FTEVJMDlFSDJNOW5YYXlJM1JrNVRfQm8?oc=5"}, {"title": "Convert Yung Brian to Us dollar (YB to USD) - BeInCrypto", "source": "Google News", "time": "19 hours ago", "summary": "Convert Yung Brian to Us dollar (YB to USD)  BeInCrypto", "link": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE4tUG1fNnEydVM0czdDUmJFZzdhb0hFd2ktcloyMU92SVlseGtITUEtWGpBTzdBNUhPN2t6aWM2QkE0VFhtRmJrb21YWjN3UFByc29GcFd6R3NzOWVqQUE?oc=5"}, {"title": "EUR/USD and DXY Hit Opposite Momentum Extremes at Once - www.stonex.com", "source": "Google News", "time": "9 hours ago", "summary": "EUR/USD and DXY Hit Opposite Momentum Extremes at Once  www.stonex.com", "link": "https://news.google.com/rss/articles/CBMipAFBVV95cUxPb2o2d1dsNkI5V003eE5yaVpNTC15a1Vuby1rUnIyZlh4T2hZdlBGcG54RTA2dTV1VXZla3o5NHBXdC1JYnJkbWxRU1FNZFZTMVR2X3FLdWI1Q2pNWlpVSGJncG42UHdJS25qZzdUVjdOZGgwRG9iZzNqbnlCUHQ0eGxoVzk3aWphQ1JXcHpwb3h3U2dJQ2RndkY4OEFMYlpCTHlpNA?oc=5"}, {"title": "EUR/USD Meltdown Hits 7 Weeks, 14 of past 15 as Bid Disappears - Forex.com", "source": "Google News", "time": "7 hours ago", "summary": "EUR/USD Meltdown Hits 7 Weeks, 14 of past 15 as Bid Disappears  Forex.com", "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxOWWdzRzZrWmpCUHBaM2ZpSWV6NndfdHpFQmxIQWkwQW5qSF9yelBDVHFPNFRWOXhuWkVDX3FZM1JLSGVMei1vRzkwbXczRmlHZFM4TnlQYi04SGdyeXMxVmRXUEJNalhaS1BxNDdjQmU1OTBjd0czbzZyWXNUazVua0FBVUJiRzZFbnpDbE9leTUyR3NTdDZRSHBROS1TQ1BiSUVJTWZZLVlUZDZk?oc=5"}, {"title": "USD exchange rate today, January 2nd: The US dollar continues to maintain its strength in the early days of 2027. - Vietnam.vn", "source": "Google News", "time": "14 hours ago", "summary": "USD exchange rate today, January 2nd: The US dollar continues to maintain its strength in the early days of 2027.  Vietnam.vn", "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQLVMyLXpGYnJxSUpEQlJsRWV5MkNSZlZtWGYtdXRMQXNORG14bnVWTWVoVjhJMHdjVkY5V2lBX1dlcDFPVzFyZTFEVGpEVE43aHRORXdHaXZsenhDSVNPS19rcVMzZlRpa1FwRndXWDVBMnRzV1RaV2hkd2VfVVk2WUdXOFlIX3JGX3ZubXZPYUFPM1BGNnFzTVcxUTRnVE5WRENXUHZxUnJqbWg4SmNUN0pIUQ?oc=5"}, {"title": "Oil: Iran threatens Gulf tanker ban after strikes - Forextraders.com", "source": "Google News", "time": "9 hours ago", "summary": "Oil: Iran threatens Gulf tanker ban after strikes  Forextraders.com", "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNVDhiRHY5SEZDWkFqcjVsYmljZHlTWlh1eDBxSjJjdmlvSlVDOHFKcTRUZ0l4dmxtS2dmSkM5eFNuV1EyYVh2SVNsTklLc2NVMWVDbVU3NFk5TVZYcHpoOE53c1N6TG04X2dVSzEwUmRIeGZVcEdldERPWVU3ZUJ2cnFBSTlWVXluOG8zNU03TUc2VzdQSkFiSVFKUG14S056cENmV0VyM21TOHcxMFpQekJqQWtsdEFRMVluOHlvSEV0a28?oc=5"}]}, "bonds_rates": {"label": "📈 BONDS & RATES", "items": [{"title": "The Bond Market Did Something in 2026 It Hadn’t Done Since 1994. Here’s What It Could Mean for Stocks in 2027. - Nasdaq", "source": "Google News", "time": "4 hours ago", "summary": "The Bond Market Did Something in 2026 It Hadn’t Done Since 1994. Here’s What It Could Mean for Stocks in 2027.  Nasdaq", "link": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNQlhFak0zdWhLS05kQXRhd1FkbGpTajRVYXlaMlZfLUFHaUVXT0l0Q0ltSHlLX3ZVdkxxOGxWaXlBMGpoZjVwSkZpUEZFeTFOdUJnbktaN0pQdUYxanI4UlFvYzdreWRzcHY4dHJ0N3daNU9GeWlId0I3bHlNMV81N0ZUVVFYdk9XOE80ZkpmbDQ4emRrQ2hYakRUZnpKR1RTcDVZU1ZHUWlTNno2ckFHdllVQ0JXbklycWc?oc=5"}, {"title": "Where To Invest When Treasury Yields Hover Around 5% - Forbes", "source": "Google News", "time": "4 hours ago", "summary": "Where To Invest When Treasury Yields Hover Around 5%  Forbes", "link": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNQWdKd1FLdy1WR0JpTVRONEZRME9DUXVRT2FnYTdqOGJELU1JZi1VcVg4RFotMDducmxFOHI5S1N0VEJ3dnBOei1CUnRrd2ROT0Fic3dyeFNrOFMxMUgybUs1ZnZWWkwzbTZodF94QW5ZV2VsV0ZQaDFLb1Q2cjdvYlNqYjFFRmhoTHNQWHVIRmdXZ1dRWjlVNUluTHFsWDg?oc=5"}, {"title": "10-Year Treasury Yield Nears 5.1% as Stocks Slip After Cuba Strike - immigration-analytics.com", "source": "Google News", "time": "13 hours ago", "summary": "10-Year Treasury Yield Nears 5.1% as Stocks Slip After Cuba Strike  immigration-analytics.com", "link": "https://news.google.com/rss/articles/CBMikwFBVV95cUxQd2hhWWpheEcwQ2IxeXJ0U3JRS3dVZVVlOUdxQ3NmMGpDZEpvOXZNRzY1SW9NN0dnUjU1anI0Z3lqdU1PTWdkRWEwR1ZvdnBpdEdqcl9DVkt0X0FHaXdQNjhtUGhfRVAtb0QzUHhnc1ZQWTdzb0NxZlNpcUw5bFBSYWVxcjkwcnJWYVJPeWVjV3ctb0U?oc=5"}, {"title": "The 10-Year Treasury Just Had Its Worst New Year’s Eve Since Records Began in 1962 - Yahoo Finance", "source": "Google News", "time": "22 hours ago", "summary": "The 10-Year Treasury Just Had Its Worst New Year’s Eve Since Records Began in 1962  Yahoo Finance", "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQRTF1Rl9zWDRJOWQ2S3lwa1EzbTNrLXNSVWdHZ2l6dFdlUzdTM1VCbUMyaFlVYnlCcXhseWJEbmNxdHFWUmsydUV0UFVraUcyeVJjcmdJY0lIUjNuRk8xVG5kTmJvSjlfWi1DdDdUTkVmQVJpU001NmVyZmZmNjEzRGhDdzF5SndSTVNURjdmNUNqaTBRckE?oc=5"}, {"title": "Mortgage Rates May Rise as 10-Year Treasury Yield Reaches 5.2% | Today, January 1, 2027 - The Mortgage Reports", "source": "Google News", "time": "20 hours ago", "summary": "Mortgage Rates May Rise as 10-Year Treasury Yield Reaches 5.2% | Today, January 1, 2027  The Mortgage Reports", "link": "https://news.google.com/rss/articles/CBMijgFBVV95cUxOM3E2VHhWUFF1R3RwS3hxZTZNSV9yYzMzNVZqRGc4YTgyVVhwUWJ4SXVUYnNMY0Z6cVc0eFJTZ3BRcHdFWTg4SmpDU0F6RzhHZ1lpRXhjWjg2ZG1QVV9HQndzNWV6M2JRR3JlNXRPTms3TDVvcS1VUjNrUUFON0o5ME84dHpfZTI1UUZ3cW93?oc=5"}, {"title": "Gold in 2026: From Record Highs to a Year of Weakness - www.stonex.com", "source": "Google News", "time": "8 hours ago", "summary": "Gold in 2026: From Record Highs to a Year of Weakness  www.stonex.com", "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNRG1RUUhFRVptYm9mSGRPekVpRnRGOHJNQnJJZTNORzdiSTBxVjgxOXNVRjNWM1JqQy1aMnVwb3Z6M01CdjRhOUlXbm9nNXY0b0VNWjFVT0hRZjd6aTJIaGwtb3pseWZDY0pPVnJJczM0ajJ5V3NsWks3VVYzNVA4NDZzQ2E0bElxMUpNQXFJbEprVWFrOW84aFd3MHdSS1ZBUGc?oc=5"}, {"title": "Applying for a mortgage this month? With the Iran conflict and yields above 5%, ask your lender about thes - The Economic Times", "source": "Google News", "time": "1 hour ago", "summary": "Applying for a mortgage this month? With the Iran conflict and yields above 5%, ask your lender about thes  The Economic Times", "link": "https://news.google.com/rss/articles/CBMirgJBVV95cUxQbHR4QmFVNFpJSUJRdFcxYmhyd21fSFVoaG04bnhIYmFndGM1Nk1NVC00RjJHV1Fyb1plWml2WUdlZ2tuN0NCVWVhS1BxbHNzcFhXQUtkNzNrLXdkbzlLOVV0V28yT0V4aHdjTWpqamlTbmhnazhhSjZKSjBMdHNiZ181V2lPbENiUVROX29falg1VzBmbWJyTk5pWFNvWW9mbWpfMkVUZWQ5bG5NRDNQZlV6U1l3UU9PWVBJRmpJU1FscU1xbXg0UmQ3WU1HRDRhMWFvcmpQQlE3VW9rbnk5TXZtc1YyQ1JMazllTHBOX2p0Z0dSNWd3T0hHVzg4blI0dXZCX2VldUdhZWhhaTRKVnZKX1pJVGpoZVFLbDFfV1puZ21mMUdKdEk4XzI0Z9IBswJBVV95cUxONGVSQnBuM05halpSS3ZHTVZjRFJoWWdsQ2hVVElWRWRrRVBqZlZqeFRjN05WVDg2Mjg3emRDWWNISE5qdzNsQVp3Wjl0NUJXX0tITXoyZkVtZks4bkpTaTNkUFltOVUzUGtrc1kxU1NaUnpheGZodjUxcEJ3NUtCOUFkWWdaaWVVbV9XelRsNEpMSWJudU82ZmtnYkR6YzRUemhiVXp2a2cxbVdzd2lCaU90SEZHRlY2QlpXUFBCYVc1R0VBdXNXeEFlTlRSV3ZlVlFubTBlV0dzT1pXTzFlelNTS3VuVEpWMGNZeWtpbkpwbzIxaVEzbUtDc1NBNnhRci1Hb3lWcThWNk5zVnN1RGgwLW5EWlJOdnZlMW9LaVhyUkZqSWUwR3ZwNHNnTW4yRWJ3?oc=5"}, {"title": "The 10-year Treasury yield&#x27;s biggest quarterly jump since 1994 carries mixed lessons for stocks in 2027 - PrimeXBT", "source": "Google News", "time": "3 hours ago", "summary": "The 10-year Treasury yield&#x27;s biggest quarterly jump since 1994 carries mixed lessons for stocks in 2027  PrimeXBT", "link": "https://news.google.com/rss/articles/CBMixwFBVV95cUxNX19wNk41SGo4YlFzblhpN3dOX2w1OV9vSU90SGNET01EYTg5dm1weHhqZXJ2R0RuSHpJTmQtRzYzR0pSYzNrUU0ycFRHM2diZzlaSUtLZ2NGZ3M0X09VWDduWFNwUXQ2djFGNnRKUzZwZThIdEpjOVEtT0F4OGVGbW1fVXkxSjZPZjJVR2R2Y1hQbjhKS0JXd2pHeExqcy1XX2Z2VUV5RGZzTUZGdUpNbTBnSFFFazhQV2hZdGdob1I3anNLZnE0?oc=5"}, {"title": "Dollar Drive Highlights Fear Ahead as Fed Picks Bonds Over Stocks - Forex.com", "source": "Google News", "time": "13 hours ago", "summary": "Dollar Drive Highlights Fear Ahead as Fed Picks Bonds Over Stocks  Forex.com", "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNQjVZRW5GSGkyUXZ2clJUMi1ybGFvZ2RFLUZkYmNKSUdSSlRnRmlrRVpRWkZYVmhienJZTFFFYmxNRWdRQjQ5R0NGSlNRamZuRjVud2hKXzg4Y0wtQlF2MXR2Z2g1MFNzS0hHaldqdWhlUThGT3h3YlpRbnNfeG5CdGxja1R4Y0V5aENoQ0p2UUFOZXBJOTlnU1pNeUc5MGhqdlI0Y3Z2WXR6Y2xfbHhGTThR?oc=5"}, {"title": "Mortgage rate climbs to 6-week high of 7.25% - The Vindicator", "source": "Google News", "time": "8 hours ago", "summary": "Mortgage rate climbs to 6-week high of 7.25%  The Vindicator", "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPTnhCSWRFZHhkT3lQazU1TmFBQXZaRlBLSy1aQVJqN2p1bTVhbEo3WjRic2dvZkw5NDR6VnNKbklFUDhxTExCcHBEWHA2ZS1wbHlXbnFtM2lCVjRNZnpvaUtsbFdZaWxJbGFSM0c0Wm9KTjBWTExxYTVRNnc0QzhwX3NfSzhnbTE4Q3JRcWZlVmpmTElfbjBB?oc=5"}]}, "commodities_energy": {"label": "📦 COMMODITIES & ENERGY", "items": [{"title": "Iran war will continue until U.S. has ‘total victory,’ Trump says", "source": "CNBC", "time": "54 min ago", "summary": "&quot;We will keep going until all military objectives are completed,&quot; Trump said at a press conference at his Florida home Mar-a-Lago.", "link": "https://www.cnbc.com/2027/01/02/trump-iran-war-strikes.html"}, {"title": "Flights across the Middle East disrupted after U.S. and Israel resume Iran strikes", "source": "CNBC", "time": "1 hour ago", "summary": "Emirates airline temporarily suspended check-in for flights departing from Dubai, with several UAE-bound flights landing in neighboring Muscat in Oman.", "link": "https://www.cnbc.com/2027/01/02/middle-east-flights-disrupted-as-us-and-israel-resume-iran-strikes-.html"}, {"title": "Trump says the U.S. has launched new airstrikes against Iran, as Tehran retaliates", "source": "CNBC", "time": "2 hours ago", "summary": "President Donald Trump warned Tehran the U.S. would obliterate its infrastructure if the regime retaliates by targeting regional energy assets.", "link": "https://www.cnbc.com/2027/01/01/us-launches-airstrikes-against-iran.html"}, {"title": "UK withdraws embassy staff from Iran as Trump weighs major military strikes", "source": "CNBC", "time": "19 hours ago", "summary": "President Donald Trump is expected to meet with his national security team Friday to discuss Iran, a U.S. official told Axios.", "link": "https://www.cnbc.com/2027/01/01/iran-war-uk-embassy-trump-strait-hormuz-oil.html"}, {"title": "Mexico Bets Billions on Renewables After Years of Oil and Gas Dominance - Crude Oil Prices Today | OilPrice.com", "source": "Google News", "time": "22 hours ago", "summary": "Mexico Bets Billions on Renewables After Years of Oil and Gas Dominance  Crude Oil Prices Today | OilPrice.com", "link": "https://news.google.com/rss/articles/CBMizgFBVV95cUxPbUpZaWMtbEx2S0swNXBxV1BodTY2MXVnQ1VTWjB6b25IZ05aS1FHTVlfUmhBQ1I4UnMyQ0xJNUdUQ0d5eUVLOXRoLXotMUR5Q3c5VkxBUFdnWUhsTGdqZ1c5RzFmSENMS1JWTG5zZ0lLXzZadmFKOVpORUxKWFR3WDJuOG5XTHhHRWk0SWU3OGNhSmF1UFNSSGFONFBBaVpuZXVJVnlVdWJ3X0F5SmNWVkJsOHhtMGQ3TFpDbVcyQkNGQTB5SFc0a0kyc2tMZ9IB0wFBVV95cUxNLWxRdllNc0ZTdHlmUXVubEREU0RJU29qSXp2Y0ZYUE5XcG1lOWJjTDVXYy1aOExWRENTSXNxQXlqMzVVdUtwd3ZqZ3c1WGoyME16OUJLLTZCazZiVW1WUGZPaUtqU2ZMZm1WTHZBMU1LcHFCQ0dXQl9Md3psenY2U2pyX0M5R24wd1BSbEFNV3o1OG1MWC1fVGtYLXFlWFlmQXN4NlNOcnlNdm9LbGgzQ1BKVUlXTlktMUptS0pHckdjTkF4dVp4NkxlZnZwMXluVU9Z?oc=5"}]}, "india": {"label": "🇮🇳 INDIA MARKETS", "items": [{"title": "Concurrent Gainers: 9 stocks that gain for 5 days in a row", "source": "Economic Times", "time": "7 hours ago", "summary": "Nine BSE 500 stocks advanced in each of the five trading sessions between December 24 and January 1, with Emami leading the list with a 13.21% gain.", "link": "https://economictimes.indiatimes.com/markets/stocks/news/concurrent-gainers-9-stocks-that-gain-for-5-days-in-a-row/slideshow/137244292.cms"}, {"title": "Binance Wallet suspends crypto relay services after security incident", "source": "Economic Times", "time": "8 hours ago", "summary": "Following a security incident, Relay Protocol paused operations across blockchains, prompting Binance Wallet to suspend its route and blacklist Relay’s contracts. The move blocked approval requests through the bridge. Binance said incident-related losses were held in Relay’s contracts, while Binance bridge users lost nothing. Relay has not confirmed when services will resume, leaving users without a return date.", "link": "https://economictimes.indiatimes.com/markets/cryptocurrency/crypto-news/binance-wallet-suspends-crypto-relay-services-after-security-incident/articleshow/137242652.cms"}, {"title": "Beyond the Nifty: 10 numbers that tell India&#x27;s stock market story", "source": "Economic Times", "time": "9 hours ago", "summary": "India&#x27;s stock market crossed Rs 500 lakh crore in market capitalisation in 2026, while investor registrations, IPO fundraising and trading activity expanded. Here are 10 numbers capturing the market&#x27;s evolution.", "link": "https://economictimes.indiatimes.com/markets/stocks/news/beyond-the-nifty-10-numbers-that-tell-indias-stock-market-story/slideshow/137242451.cms"}, {"title": "Groww, MCX and Lenskart among 7 midcap stocks to gain over 60% in 2026. Check details", "source": "Economic Times", "time": "9 hours ago", "summary": "Seven midcap stocks delivered gains of nearly 60% or more in 2026, led by Laurus Labs with a 142.51% rally. MCX and Apar Industries also posted strong returns.", "link": "https://economictimes.indiatimes.com/markets/stocks/news/groww-mcx-and-lenskart-among-7-midcap-stocks-to-gain-over-60-in-2026-check-details/slideshow/137241873.cms"}, {"title": "BSE, Groww poised to benefit from stronger volumes, MTF expansion and retail participation: Siddhartha Khemka", "source": "Economic Times", "time": "10 hours ago", "summary": "Motilal Oswal sees stronger earnings prospects for BSE and Groww, driven by recovering derivatives volumes, rising retail participation, margin funding expansion and revenue diversification.", "link": "https://economictimes.indiatimes.com/markets/stocks/news/bse-groww-poised-to-benefit-from-stronger-volumes-mtf-expansion-and-retail-participation-siddhartha-khemka/articleshow/137241329.cms"}, {"title": "Oil at $100/bbl? Renewed Iran attacks pile pressure on crude prices", "source": "Economic Times", "time": "10 hours ago", "summary": "Crude oil prices surged after fresh US-Israeli strikes on Iran heightened supply disruption fears, bringing the $100-per-barrel mark back into focus. Brent jumped 7.13% to $90.33, while WTI gained 6% to $80.87, as investors assessed whether escalating tensions and risks to Strait of Hormuz shipments could push prices higher.", "link": "https://economictimes.indiatimes.com/markets/commodities/news/renewed-attacks-on-iran-put-fresh-upward-pressure-on-oil-prices/articleshow/137241204.cms"}, {"title": "7 biggest IT stock losers of 2026: Are Infosys, LTM and others ripe for a turnaround? Check target prices", "source": "Economic Times", "time": "10 hours ago", "summary": "The Nifty IT index fell 16% in 2026, with seven of its 10 constituents ending the year in the red. Emkay Research sees varying upside potential across the laggards, while maintaining a Reduce rating on Wipro.", "link": "https://economictimes.indiatimes.com/markets/stocks/news/7-biggest-it-stock-losers-of-2026-are-infosys-ltm-and-others-ripe-for-a-turnaround-check-target-prices/slideshow/137241236.cms"}, {"title": "Weekly Winners! These 6 Nifty 500 stocks deliver double-digit gains; do you own any?", "source": "Economic Times", "time": "11 hours ago", "summary": "Six Nifty 500 stocks gained over 10% during the week despite a marginal decline in the benchmark index. Emami led the rally, followed by Tenneco Clean Air India.", "link": "https://economictimes.indiatimes.com/markets/stocks/news/weekly-winners-these-6-nifty-500-stocks-deliver-double-digit-gains-do-you-own-any/slideshow/137240072.cms"}, {"title": "IT stocks to buy in 2027: Nomura’s top stock picks with up to 67% upside potential", "source": "Economic Times", "time": "11 hours ago", "summary": "Nomura has picked TCS, Infosys, Coforge and Sagility among its preferred IT stocks for 2027, with target prices indicating upside potential of up to 67% from current levels.", "link": "https://economictimes.indiatimes.com/markets/stocks/news/it-stocks-to-buy-in-2027-nomuras-top-stock-picks-with-up-to-67-upside-potential/slideshow/137239838.cms"}, {"title": "Energy Markets in 2026: Geopolitical shocks, supply disruptions and the outlook for 2027", "source": "Economic Times", "time": "12 hours ago", "summary": "Geopolitical tensions in West Asia drove Brent crude from $61 to $126 in 2026, while US natural gas remained relatively subdued. Recovering supplies and weaker demand could weigh on oil prices in 2027, with the EIA forecasting Brent to average $85 a barrel.", "link": "https://economictimes.indiatimes.com/markets/stocks/news/energy-markets-in-2026-geopolitical-shocks-supply-disruptions-and-the-outlook-for-2027/articleshow/137239384.cms"}]}, "corporate": {"label": "🏢 CORPORATE NEWS", "items": [{"title": "FAA strikes deal for potential stake in AI firm Air Space Intelligence", "source": "CNBC", "time": "1 day ago", "summary": "The FAA announced on Thursday that it&#x27;s struck a deal with an aviation AI firm to improve air travel and modernize current infrastructure.", "link": "https://www.cnbc.com/2026/12/31/faa-air-space-intelligence-deal-equity-stake.html"}]}, "geopolitical": {"label": "🌍 GEOPOLITICAL", "items": [{"title": "Trump says the U.S. has launched new airstrikes against Iran, as Tehran retaliates", "source": "CNBC", "time": "2 hours ago", "summary": "President Donald Trump warned Tehran the U.S. would obliterate its infrastructure if the regime retaliates by targeting regional energy assets.", "link": "https://www.cnbc.com/2027/01/01/us-launches-airstrikes-against-iran.html"}, {"title": "Flights across the Middle East disrupted after U.S. and Israel resume Iran strikes", "source": "CNBC", "time": "1 hour ago", "summary": "Emirates airline temporarily suspended check-in for flights departing from Dubai, with several UAE-bound flights landing in neighboring Muscat in Oman.", "link": "https://www.cnbc.com/2027/01/02/middle-east-flights-disrupted-as-us-and-israel-resume-iran-strikes-.html"}, {"title": "Tesla reports deliveries of 511,000 for fourth quarter and 1.84 million for 2026", "source": "CNBC", "time": "2 hours ago", "summary": "Tesla&#x27;s stock is coming off its first annual drop since 2022 as EV competition continues to intensify, particularly in China.", "link": "https://www.cnbc.com/2027/01/02/tesla-tsla-q4-2026-vehicle-deliveries.html"}, {"title": "Berkshire beats S&amp;P 500 in 2026 by biggest margin in four years", "source": "CNBC", "time": "27 min ago", "summary": "In Greg Abel&#x27;s first year as CEO, Berkshire Hathaway&#x27;s Class A shares outperformed the S&amp;P 500 index, with dividends included, by 9.1 percentage points.", "link": "https://www.cnbc.com/2027/01/02/berkshire-beats-sp-500-in-2026-by-biggest-margin-in-four-years.html"}, {"title": "Domain experts: How industry experience can help you land your dream AI job", "source": "CNBC", "time": "11 hours ago", "summary": "AI startups are hiring for industry know-how, not just engineering skills.", "link": "https://www.cnbc.com/2027/01/02/ai-jobs-industry-experience-domain-experts.html"}]}, "crypto": {"label": "📉 CRYPTO & WEB3", "items": [{"title": "Here’s what happened in crypto today", "source": "CoinTelegraph", "time": "2 hours ago", "summary": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.", "link": "https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&amp;utm_medium=rss&amp;utm_campaign=rss_partner_inbound"}, {"title": "Washington judge holds Kalshi in contempt, levies fines for breaching betting injunction", "source": "CoinTelegraph", "time": "3 hours ago", "summary": "Washington’s attorney general said the ruling shows that Kalshi must take Washington’s laws seriously.", "link": "https://cointelegraph.com/news/washington-judge-holds-kalshi-in-contempt-levies-fines-for-breaching-betting-injunction?utm_source=rss_feed&amp;utm_medium=rss&amp;utm_campaign=rss_partner_inbound"}, {"title": "December crypto hack losses fall 25% to $206M, PeckShield says", "source": "CoinTelegraph", "time": "7 hours ago", "summary": "Security firm said Coinbase’s Christmas Day hack was December’s biggest case at about $80 million, though the company put the loss higher.", "link": "https://cointelegraph.com/news/december-crypto-hack-losses-fall-25-to-206m-peckshield-says?utm_source=rss_feed&amp;utm_medium=rss&amp;utm_campaign=rss_partner_inbound"}, {"title": "China proposes AI law requiring companies to keep systems under control", "source": "CoinTelegraph", "time": "9 hours ago", "summary": "The proposed framework combines safety duties with support for AI development.", "link": "https://cointelegraph.com/news/china-proposes-ai-law-requiring-companies-to-keep-systems-under-control?utm_source=rss_feed&amp;utm_medium=rss&amp;utm_campaign=rss_partner_inbound"}, {"title": "Where crypto’s biggest predictions went wrong in 2026", "source": "CoinTelegraph", "time": "23 hours ago", "summary": "Rising interest rates, political setbacks and emerging security threats upended some of the industry’s most optimistic forecasts.", "link": "https://cointelegraph.com/magazine/where-cryptos-biggest-predictions-went-wrong-2026?utm_source=rss_feed&amp;utm_medium=rss&amp;utm_campaign=rss_partner_inbound"}, {"title": "Loopring Price Today | LRC to USD Live Price &amp; Chart - Bitcoin.com", "source": "Google News", "time": "4 hours ago", "summary": "Loopring Price Today | LRC to USD Live Price &amp; Chart  Bitcoin.com", "link": "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBPTUZfQmtaYlNUOG5qdHVMZXFjTHM2ZVlXRFNvd08wOGlRWXR1UGVldmNIU0RFMURXT2hTVHlUTEVnOHFwbUVhUVdJQjRiUFgy?oc=5"}, {"title": "IoTeX Price Today | IOTX to USD Live Price &amp; Chart - Bitcoin.com", "source": "Google News", "time": "2 hours ago", "summary": "IoTeX Price Today | IOTX to USD Live Price &amp; Chart  Bitcoin.com", "link": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE1lZ0lpa1c4TG5EM1lVWlh1NkV4SVpCX3RiS1VOS2kxcDRMSGdCdFlqcUZWNkhST1JBeENKQk9zUEctM0VEcWJUaFFsc0g?oc=5"}, {"title": "Franklin Templeton&#x27;s Tokenized Assets Surpass $3.4 Billion as DeFi Utilization Remains at 0.21% - Kriptofoni", "source": "Google News", "time": "10 hours ago", "summary": "Franklin Templeton&#x27;s Tokenized Assets Surpass $3.4 Billion as DeFi Utilization Remains at 0.21%  Kriptofoni", "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPS2kyRnZJaWd4RFFzTHNxMXJrQk9yVGpEbWtRNWY0Q3BhR2w4NWY2SjN1dENJcExfSWNRV1J1REprTmtIRmZvTmtEd0FwVkpaM0R0d3NvcjNPYkVqMWVWc0lSTmxfRzJGS2U3aW9GZTNqeHNpU28wZTJVcWR0VFk0MXlnLWFuZVN1ejdDTWtzd1Vxa1dt?oc=5"}, {"title": "Bitcoin (BTC) Whale Pulls 2,048 BTC ($101M) Off Coinbase, Splits It 50 Ways - Howl.link", "source": "Google News", "time": "1 hour ago", "summary": "Bitcoin (BTC) Whale Pulls 2,048 BTC ($101M) Off Coinbase, Splits It 50 Ways  Howl.link", "link": "https://news.google.com/rss/articles/CBMiO0FVX3lxTFBST2djM2JaNWxPWFZFQXN4bjdhNEVfUFJZRHQ5aU1xYkNsZE9EY2NPbzZ1TlJCZE1zSUgw?oc=5"}, {"title": "Arbitrum Price Today | ARB to USD Live Price &amp; Chart - Bitcoin.com", "source": "Google News", "time": "20 hours ago", "summary": "Arbitrum Price Today | ARB to USD Live Price &amp; Chart  Bitcoin.com", "link": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE83NXJoY2NWWUJuSGV1RzRFSlYwdEdGdFl0RkNfc3hEcHZRRTlVeEx4TU50aVZBS1F2TXV0bVptZkREd3FianppdnhrV0lGX2E1?oc=5"}]}, "tech_ai": {"label": "🤖 TECH & AI", "items": [{"title": "Artificial Intelligence and the New Limits of Growth - Hungarian Conservative", "source": "Google News", "time": "6 hours ago", "summary": "Artificial Intelligence and the New Limits of Growth  Hungarian Conservative", "link": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxOUU9RbVJYdV9RUkRDWEdnZXpnR1I0TEN4VXlnX1VNa3IwcVQ2d3hLY0V1RlpUeGNOYVVSS0ZsM2Z2M0FSZmJOSGQwdW5ZVkJTTVREbkNXeVhyOTFBUmpzYlNfQVNKczB2NFIzNUFmY2pOOFExQ3F3VHB5bmhaSWlPYTF0NW44Y2otTWZ3?oc=5"}, {"title": "As 2027 begins, 10 words of wisdom from Pope Leo XIV about AI - EWTN News", "source": "Google News", "time": "5 hours ago", "summary": "As 2027 begins, 10 words of wisdom from Pope Leo XIV about AI  EWTN News", "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQc21RRnotV1ZfTE4zZ3JWUHlvTHZPNnN3YllGYlRISjY1X0phekNTV21CUDVPME5ySlpEQzlSZmpxNDl1SEp3bFcxZXVCUTh0VmN3YVJhYXlkRTBHVXdvaTNzNTRPX3JSX1RSOUotdlNRcEFoTU1PWjFDRmZRamRGOVNYbGFaOVV2c1VCOU9tSUVtYmh3amg2UlRn?oc=5"}, {"title": "‘If we lose humanity, we are done’: The militarization of tech in the age of AI - Global Voices", "source": "Google News", "time": "9 hours ago", "summary": "‘If we lose humanity, we are done’: The militarization of tech in the age of AI  Global Voices", "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxOM0dRLV9fcVYxSzlISEVSU3FQT2JIRVlRTDJwdXFJLUUwb3ZIeGFYWE9lVzZIU0RlYURQaHd4UlBXcDRZR0Naa0FZMGM0Tk1LbVA0a3VWTDg2M0J6bzRoenJ0MElkQlJJeFJxSkhacXpzaVRQYUFBZXpfX3J6dmVfdU5WREd4NDU5NXU4NkQwc05GTkpZaUg2WEVpYkRVU0VEejNvZHlJNjA5cjFESUxBdXZR?oc=5"}, {"title": "The problem with AI? It is artificial - Fullerton Observer", "source": "Google News", "time": "1 hour ago", "summary": "The problem with AI? It is artificial  Fullerton Observer", "link": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNVG55SEx2bENCRlNEUTVKdzMzMXJvTUNzWFRWNm5LLVFPWml5bmpWcnZoMEk5VnNNaXlKV2dnZm9IeVdTcjBEc0VLSTZmU3BuemZ0b2l2ZldqVS1PTzJsekFLeGkxc2tTRFotdXdBYlZMVFgyZllHYWE0ZlRIMVhsNDhDd3Y?oc=5"}, {"title": "Pennsylvania In-Depth | AI tech reshapes healthcare | Providers adopt tools with wide range of uses - The Tribune-Democrat", "source": "Google News", "time": "4 hours ago", "summary": "Pennsylvania In-Depth | AI tech reshapes healthcare | Providers adopt tools with wide range of uses  The Tribune-Democrat", "link": "https://news.google.com/rss/articles/CBMikwJBVV95cUxNTWxhNDZuWUtVa3Y4VHExemZrY3NqUDAwMGQ2NGowNWNoT0dxQ1Yzc0JBeDBkZ0lsejJqejNEREJ5bXRfS1E3TXVuMUIxaVJ2N0JrWVlrZnhGaFNHbTBZUnp4OWp0RHNyQ1ExX1FiZDNUME5jRUgwRzgtLWpGcnhrWUFuUE02QW1nUGtOUHZweGY5RG03NC13MUpSU0Y3RmpCaUZvb1U4MnNuOGFVQTNQZ2k5X0Ezb0hOMTE4Ql8zSDFXdkpZTjBWX0k1LTl3aVJtbDRWYTlvNTIwbnNlNFo2blpSY1MzVXM0bGNpcUpjR1lRMEppWTNMS2hHRGRxclIxT2l6MWVlUDNRUFJSTEJsSElpSQ?oc=5"}, {"title": "AI mob bosses and the first kill by a robot: 2027’s most troubling tech predictions | AI (artificial intelligence) - The Guardian", "source": "Google News", "time": "10 hours ago", "summary": "AI mob bosses and the first kill by a robot: 2027’s most troubling tech predictions | AI (artificial intelligence)  The Guardian", "link": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPbnNPc2lFdHdEU2dNOXlsYlUxTmVYSDJZaTlBUXpMcnBvMkZ0ZTl0ZDREQUY0aFNmMW93X0dtVjZ2emlTaXFSdGQzWlRtLWJDdlA1UkVhN1ctS0t5bHEzTENqeXN1c3Y1S0M5Qk8tSkRRYklLdEdxQjh1QUxmdUZia2kwT3MzSFZkeVQ5eGZGNzBmMktiX3VJTjlMdGhOOU9VLUYyaUl6Y0NVQQ?oc=5"}, {"title": "What Will 2027 Be Remembered For In AI? 4 Predictions - Forbes", "source": "Google News", "time": "2 hours ago", "summary": "What Will 2027 Be Remembered For In AI? 4 Predictions  Forbes", "link": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQQXV0dVJSOTFoZmk4TWpVLVNoM0xGcTk2MXZuOXlmV09nNnhUaGl2MGlxdjAtSFpsc29JX2NQSzhER3lTNjV0SFVGNmt5NXp3c0V5S2lSdjRaalFmMjFWVmRjS1NkMDFpU2FFMlY2dm5zYUdyMXp6Z25KbGxPQmlDZ2hDZ29Cd1FwOWRFSXA1T1lCV1U5aTUyekQ3OHg5RFozeXFKazFxcDdqNE0?oc=5"}, {"title": "New year, new technology, same common sense - The Marblehead Independent", "source": "Google News", "time": "1 hour ago", "summary": "New year, new technology, same common sense  The Marblehead Independent", "link": "https://news.google.com/rss/articles/CBMihwFBVV95cUxPSjV0UFJzMXZtbi1HY0lWcUtJVzJOa1k4Vm1aeXlPeE1YZjRpUmdJYlNsMlNjV3ppRnMyZGpqWEo4am1BQXJ3TUY4a1oxNmRxeDVQUS04VTVRZG1adXJfVjF4anZCNFR1c3Ezd25vT0U1SlRUdkZPMzdDbDZUX2YyMlRkcjZyajA?oc=5"}, {"title": "Zooming In On AI - #9: Understanding California&#x27;s New AI Legislation - Legal 500", "source": "Google News", "time": "8 hours ago", "summary": "Zooming In On AI - #9: Understanding California&#x27;s New AI Legislation  Legal 500", "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxQcFI3TTBiQW1BVkstYUZyWjlqM2VXZTNXMk5RbFdCOUdVdVVUYWlIU3JHcnE0ZE4wTHVrckJjbHROZmlmUGFXZ3cwSjV6ZzlEU0F3MUNtSlY5el9iUnFfcDM1blVhX3UyS0tXVWZ5aVFoc3pSLVNPQTRJcEtZQ2ZGR2RtOVh5emM0MURTVG9HZnlZbjRDa3UwQXpZTTliVGIxV3p0MkQzWnNPYldEMnd2M3lJRkZsSzRTZUZiZjRDbFBFODhNOFl0UE56N0I?oc=5"}, {"title": "Brazil’s AI Sovereignty Drive Opens New Opportunities for Russian Technology Cooperation - russia&#x27;s pivot to asia", "source": "Google News", "time": "2 hours ago", "summary": "Brazil’s AI Sovereignty Drive Opens New Opportunities for Russian Technology Cooperation  russia&#x27;s pivot to asia", "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxQa0JqQnFNNm1IR1FCa3JmeFFhTUhST3EyX1otajJBRXRfaDB3UmVMTmdxbE9ZUFJHUms3dXBJYnI5MHZoQTVRdDFONGxoRjUyQ0hEbFktaHI2Ml9jbS0taldBYTVrV1kwT19La3RCMFZJUzQ4dWlKZE5zOHBzSnBvRVhsdWVjdkNjNmlyVDJ2UkcxVVlWaVNMTC1EWUUyYTdDdWpvcEJHZzFNYmJHVE15cVdCamNpM0JLOU1N?oc=5"}]}, "asia_china": {"label": "🌏 ASIA & CHINA", "items": [{"title": "Global shares trade mixed as markets close to end year - Jamaica Gleaner", "source": "Google News", "time": "22 hours ago", "summary": "Global shares trade mixed as markets close to end year  Jamaica Gleaner", "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNNjJwUnVmLWkzMTNTTVVkZUhRR0FXR0o3V3cyak93amRrbDI2dzdBNmVLN2xRdmJsTHZtOUFTaUNtYmM0UTQ2cFFBWWNrYldNLVlRR2ktdzA3N2ZCWmw1ZTVMY0FQTjFUNFQwTnViRVVPY3ZrWkFOU0FyajNKOFZ5SGE2QkpheF9QRmthSlgyT3ZEaUgxaFExTy1HakgweWE2U2tZ?oc=5"}, {"title": "JCI Plunges 41% in 2026, Worst Among Major Global Markets - Jakarta Globe", "source": "Google News", "time": "12 hours ago", "summary": "JCI Plunges 41% in 2026, Worst Among Major Global Markets  Jakarta Globe", "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxQNDVFeGcxZ19UZ2pwS0EtMk5TR2VpWnRWRHhPZER5YnBRNzQza21yVGp3c05wNVg2WV9UVFc4bm9vdFZlR19RLXNGRjktMjc4dmFLOWxkNzdxeGJGeG50WksyODlOdXhVXzdfeWRGd0ZGTzVjbjNrbVpoSFRsRzJRdG1mRDJlbnh0ZHpoSTdQc3F1Zw?oc=5"}, {"title": "Indonesia&#x27;s stock index lost about 40% in 2026, worst of major markets - MLQ.ai", "source": "Google News", "time": "8 hours ago", "summary": "Indonesia&#x27;s stock index lost about 40% in 2026, worst of major markets  MLQ.ai", "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNOFFmN2t4Ri04NzE5RnhOOS1TZ0tvWGVOSmN1bS10VWczMk4zRkl4WVlDQXVxQzZZam43S2lKdS1SclVVcW1PVjAzRFdwRGdwLVdiQm9Gci1HTlp4VjNEQWZCUG9wVHBlQlRpVEVCUDdiRC1VTWR6dm90dndDQWVpS0FCaTVDOGNQZjZDRmMxOVhvZw?oc=5"}, {"title": "How Aussie shares measured up against the world in 2026 - The Australian", "source": "Google News", "time": "22 hours ago", "summary": "How Aussie shares measured up against the world in 2026  The Australian", "link": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxNdXBEQllud1U5RlNocXRpNUhBRGJqZjR2OWxNdnlTY3A2YWpWQmVoZ0dWN05KMGl2Nm9JajNRYkRkbENnb2JsTW1JOVM3YmhScnhYS3FNRGtDVXhvZlZtNERsWmktVTZaaUU3RlZ6YmpTNkl6YmdWbXh0N25EbVMxdEcyTEVSUElIRVpaUV8xcGJUMHNWMlVPdmlPcDZFRWswRG9aM3ZKcW9sazdSbEhhMC15UWI5eHJuMnFSNC1ZY19sT1hiMEEwc3Jndkh0WjMyMGR1UjFkSm8taFVFaTh3Mg?oc=5"}, {"title": "Weekly Review: Asian Markets Deliver Mixed Performance Amid Holiday-Thinned Trading; Nikkei, Hang Seng and Shanghai Composite Advance - Hindusthan Samachar English", "source": "Google News", "time": "4 hours ago", "summary": "Weekly Review: Asian Markets Deliver Mixed Performance Amid Holiday-Thinned Trading; Nikkei, Hang Seng and Shanghai Composite Advance  Hindusthan Samachar English", "link": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPc3FCU0VFNDlrMnZtZ3BVdTBlMGJETzVaVmtrQ1I2MHhrcDZ3NXRrNVVVdVVCTEFoZUNPbmNCSU1RQkhwTVVBRkY3WHZaUldvSEpLdV9IaFpPNm9wRU0tYThvQXlOUVlOTmRaWkQ4YzNJX1N3RmFaV2RFdDQzcHJYbWNQVTBaZmhsbDUxc21n?oc=5"}, {"title": "Hong Kong Stock Exchange Closed for New Year’s Day: Hang Seng at 22,773.48 After Falling 11.1% in 2026 as Tech Index Slumps 36% - BBN Times", "source": "Google News", "time": "22 hours ago", "summary": "Hong Kong Stock Exchange Closed for New Year’s Day: Hang Seng at 22,773.48 After Falling 11.1% in 2026 as Tech Index Slumps 36%  BBN Times", "link": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxQWmlxZUdzRGFqTkk1a1pNYnNuZHpsU043SDQ3N29iemNlc29jVGo2SnFuSGpFR3dXM0hyUHVoTkVNMnFJVzNuSVkyYXFNUnAzcHA5YmVIREFuSnVlTGRqNTFldUxyX29ZbTFKQmxybFZ2WWdIR1FxVXgwMFQzRHZlc2xlOTBsT0V6VEJWbTdrcFhZRjhiaWlWdWtVb3VQcUtrdUdsRGZQT1FUa0NLZElXNFJIc1FJRWU1NldzVUJKNE93QTRhd2Z4bVE5bmk3Nlk0VGpuUHFtbmlTQkhqWjBsRXk0SFcyRFdQWGZ1Y190bW0?oc=5"}, {"title": "Hang Seng Rises 1.01% to 22,723.81 as BYD Jumps 6.4% and Two Chip Shares Double on Their Hong Kong Debut - BBN Times", "source": "Google News", "time": "9 hours ago", "summary": "Hang Seng Rises 1.01% to 22,723.81 as BYD Jumps 6.4% and Two Chip Shares Double on Their Hong Kong Debut  BBN Times", "link": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxOZWxRaWE3UmN0dWktNUhXMnRjVUpwQ2t2U2tQTVg0cWpkNmluX3RnbTF6QU8zZ2xQb25NbXo3WXliaTJSbWpRUE1IZ1FZeVd5MXZrT0FXdEk0Qjl4eGxjUXZIS2QydTFmdFF5dklDNVBILWE5ZlBqalFfVmNHTUZPOVF5cV9leVRxLTU2eUo1QmIxSzhCV0JHQzlpbjF4MzZlb3BRLUJaekZtbzA5MHRiWXA1bXgzWk9qX1ljWDZ3bXk3eFNnc1JUbWxnQ0ZtM2VuYjJv?oc=5"}, {"title": "SSE Composite Closed for New Year’s Day at 3,610.97 After a 9% Loss in 2026 as Copper and Cybersecurity Stocks Lift the Final Session - BBN Times", "source": "Google News", "time": "22 hours ago", "summary": "SSE Composite Closed for New Year’s Day at 3,610.97 After a 9% Loss in 2026 as Copper and Cybersecurity Stocks Lift the Final Session  BBN Times", "link": "https://news.google.com/rss/articles/CBMi-wFBVV95cUxOUzIyUlVFaXM4aDIyZ0E0VEItbWhPRGJFWUtmMTBOdk9DbWRzVTFYRXVSdEViZnZuZHBFcW9LQlVwY1pWMFJJQ2t0MVBRMV80TWdOcDE2djVpOVBZMGgyRFNadzgtV3FsOXNxeU1obi14YjU4eDJiR1pXQkNUR2twOXlBeWdzQXNlUE9XS25OekNSZjFrUXVyMnE3MjRNNU14V1lEa3Vwc3BZR2dsdE9MUUVFdlR3NXZfTU13ZG1CX25QYkZGWUh0RVV4clBjTDhZOEY3TzZnLUhXazd1S25PczlRakxaX09aWHVjdl9TMmZvZW9VSmtkS0dJYw?oc=5"}, {"title": "China’s yuan targets its biggest annual gain since 2020 - IDNFinancials", "source": "Google News", "time": "15 hours ago", "summary": "China’s yuan targets its biggest annual gain since 2020  IDNFinancials", "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxNSUU3TTBPczdxUTQyNkxuN2wzd290cXgtbnlDOUtaS1pLU3gzS2FLUTRlUmZtanBTVmZ2Z0VHQUlqUE9qNGdnYTFsUG14cW9COG1oUW1IZUNsSUNESEVyMWdVY3Y4RDZNUGlPc2xEX29KQXJibEFqYzdYUXR4QVpvTTFDY1lGbktJTlRKd0Y5c2Fldi1kZWltbkNJNA?oc=5"}, {"title": "Yuan poised for best year since 2020 as exports, FX inflows fuel gains - Business Recorder", "source": "Google News", "time": "15 hours ago", "summary": "Yuan poised for best year since 2020 as exports, FX inflows fuel gains  Business Recorder", "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPdXhWQWdmRU9tMkJDS0IzaVV4bkFrbWxKWFFTV0duVUJuNHJGaE9XY3p1MHVtcUo1WWhzTmltSUlpSDBWa2g3UjRVcjJYS2hVdTNjN3JKLTZMRW1idW94OTBEc21JSmZwZWRBcEpadVlwOGRWVDA2SktJVk5fMGxic0xONEpfZkI5T2R1dmJodHRFUXZ4M3JFYzRuT3RycEpVeGZ2dUlUMExvQkYzOUHSAVZBVV95cUxOYl80U2g2d3FtYlJaekg2dllwcGl3b0VDdGt4aldIVXkwNEFXWldBR0VpVE1EOHYydXYyQTJPZmVHLTh4QWExOTVic1BUZk5hLW9hZDFGQQ?oc=5"}]}, "europe_uk": {"label": "🇪🇺 EUROPE & UK", "items": [{"title": "Dow Jones Forecast: DJIA edges higher, tech rebounds - www.stonex.com", "source": "Google News", "time": "6 hours ago", "summary": "Dow Jones Forecast: DJIA edges higher, tech rebounds  www.stonex.com", "link": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNbWtUSTc3TVZ3WjR0VHBsWlFWbnVlTHJpbTlPNXUxa2I3a3BBeDhKeHBURjlsMTN0Vm5GN3ZSdk1ET2t2dGhOOUtwdnpjOUI2RmhISWxlbkJCS2t6TThDWDJ5aVZ5WkJIbnJ1Q1pPMnZYR0gzZzM0ZF9LcEp4a2dPRkIxMVB6MEV4bjE4VldqYW5lWHJFUjNHa1Z5cDJJeVE?oc=5"}, {"title": "DAX EU stocks less jubilant amid threat of new US tariffs - Forex.com", "source": "Google News", "time": "14 hours ago", "summary": "DAX EU stocks less jubilant amid threat of new US tariffs  Forex.com", "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPcUljZ0lqV2VWcnEwVnJaVV9EUUROUTF5UmtET21pRENqZUl1U015aVliZWFLUlJRQ3VuMzV2OFFxNWU2VHdFZlVyaWNDTW9fQVpfRDQ4UXM1aGtGWW5UZXhfeUh2SWdaalpROF93dC1HMDlFNk42Tkk1anFQMDNBb2NiZzkzcktQMWZHSE1rdEdoekZlaDZ4cEp3dm54TG10cDRN?oc=5"}, {"title": "EUR/USD weekly outlook: ECB hike in focus after eighth straight weekly loss - Forex.com", "source": "Google News", "time": "5 hours ago", "summary": "EUR/USD weekly outlook: ECB hike in focus after eighth straight weekly loss  Forex.com", "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOSHY5UnVlYWtNOW9zNFJ2bjNCWU5NSGR3LUVoSGZOOXN6QWFhVjNvcmt0ZDZES3NiTTA2OGp4TkZwTW9LMUVib0s5RFR1eWhxN201S1k1X3NDbEtUblZueTJLRmdqZ25lYk9wVDBxSmI4Y25vOFFlSEluTjllZVZZeUJTX0RUV2ZLenVkNk1Hc3pkdkV6R3lUTDZsbkhYR0hxRDJKcV9Vdy12azM3cUZnLVZ1b1ZOSE5ZZWUyTU9R?oc=5"}, {"title": "EUR/USD, FTSE 100 Forecast: Two trades to watch - Forex.com", "source": "Google News", "time": "4 hours ago", "summary": "EUR/USD, FTSE 100 Forecast: Two trades to watch  Forex.com", "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxNblFlUzdQVGJDcDVHb3BxWXFKUTVxM2NBbEwxTW05T3NUM2xQMDJ2ZTd0cXVvVVc0d0l6R01ublQySmlGd3JsMXoydThVcnJaNTRQTWlpRzVvWWZaYzlyenpqYmo3T0VOVWFZb3otZkxyVFlwYTdXbm4yZmUxUkNfcUhzZFJTS2hGZGZrblFYcHotYXRueUlmckZ2eDR5UQ?oc=5"}, {"title": "Novo Nordisk A/S (NVO) stock price, news, quote and history - Yahoo Finance UK", "source": "Google News", "time": "21 hours ago", "summary": "Novo Nordisk A/S (NVO) stock price, news, quote and history  Yahoo Finance UK", "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5kTEZlQ0RpOFNyc21qMW9CZXpQSmplYUpaRGNUZ0QxaFJIUXR3czR4SXVtLVlOTWlGWUpUTTBvQ0pIZWVDOGVBaGVFWUJIdnZITWgtTEZZa2FoWVVodVhQZA?oc=5"}, {"title": "EUR/USD forecast: ECB set to keep door open to further hikes in 2027 - Forex.com", "source": "Google News", "time": "19 hours ago", "summary": "EUR/USD forecast: ECB set to keep door open to further hikes in 2027  Forex.com", "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPa3NJR2k5ZjlyRWxEMEJoVWVxWkk4U2J6eWhRR0lLZzhxa2JZd083bXBDZ2dSNmRMaWJ6SkNMOW52SVNDYUp2V3Z5NGVGNGE0elZiU2g3VHhCSG9IQXZ4Sy1ZNGxPckkyNk13bmV4UVV5T1VmM3NOaDFYMU14Nm0zY211MU5NTEV0VkluekEyNHpfSDFuaDJIMzdoY1dfcEd3bEpNLVJwYjhPY3d6d1FzR25Oemw?oc=5"}, {"title": "Stocks start week firmer on tech boost - AFP.com", "source": "Google News", "time": "6 hours ago", "summary": "Stocks start week firmer on tech boost  AFP.com", "link": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE1SVDdrek12WE5rdFZoRzgwWEN2YTAteGFDY0laelZuLU55a2hmZ3pqbEJBclNpcGpwVmo4MHQzaHFZZnhNRWhoSlJlSQ?oc=5"}, {"title": "EU-Indonesia Trade and Investment Pacts Come Into Effect - ASHARQ AL-AWSAT English", "source": "Google News", "time": "22 hours ago", "summary": "EU-Indonesia Trade and Investment Pacts Come Into Effect  ASHARQ AL-AWSAT English", "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPT1EtZjRpWUlla3dsODBQdjBPbkRtOXA2bFRQTHVvTFlGcGI3anJCMEY0NUtFYTZXcmFhT3k4Mk93WDdCLU5ZZmdvYkdiZzZ5bjlTMUxvUUw1dk1aUlNqS2RaR3ZycGl0bUU3VUdZUDdiVDl4d0NVbjZLTnBNaWxONlc3ejRtekVZc0pNN0lMZDFBRlBWVkdZUGJOYw?oc=5"}, {"title": "Every central bank faces a different fight - Crisis Monitor", "source": "Google News", "time": "5 hours ago", "summary": "Every central bank faces a different fight  Crisis Monitor", "link": "https://news.google.com/rss/articles/CBMif0FVX3lxTE5SN2V4NTIxX2xjUFFkel80YkJjMTc1bGxyenVQR0twRkpOWEdIQzBJUmY0dG1yaF9wXzFhUlJOVWZQQlFlbWk3LTNGREJ6YTZWd0pJeHA4MWZIUDdZMU5WcmtVdnNveXp2M2ZhQXFlamw2ZzRUSkNzajVoRWUtX0k?oc=5"}, {"title": "Euro vs Pound slides slightly amid negative alignment in trend indicators - Traders Union", "source": "Google News", "time": "18 hours ago", "summary": "Euro vs Pound slides slightly amid negative alignment in trend indicators  Traders Union", "link": "https://news.google.com/rss/articles/CBMijwFBVV95cUxNdmx4N0czTGtqdFFCNGtVOXVWT21Sb3cxSjhlbi1IdC1mWnJKbUM3NDJhV3d4MlNrWFRVVHFWNmJ0R0FjbnJkUW5RdVlBaHdoWGtnbERiZjhtaGFrSDZkd2Z0cnJXVkJndkV6SEpnbkhMWTV3RW15RDd5MWkwNVg5OU1SODdWMGRGdVhvNmVUSQ?oc=5"}]}, "esg_climate": {"label": "🌱 ESG & CLIMATE", "items": [{"title": "Canada Declares PFAS Toxic - ESG News", "source": "Google News", "time": "2 hours ago", "summary": "Canada Declares PFAS Toxic  ESG News", "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5CRXJ6STdwb1lORmwyTnBDYW1oSnM1Rl9Dbkw5SkdoNzZFSUR5VG4xSFVjQnZiV3Rjd2IyWUNlLUFEWUdicVlibjNHbUloZUhmbFI2NEtnLUNYdHd6NVJGWA?oc=5"}, {"title": "France Bans Gas in New Homes From 2027 - ESG News", "source": "Google News", "time": "3 hours ago", "summary": "France Bans Gas in New Homes From 2027  ESG News", "link": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBTOC1XMFZqbmpJZXJfVHdtU05qRlpQc251X0t5UV9OZzVjTFBMdTJ5SUstekZBLVNlc3hGdkR5VDRkdGFFdERWcG01S2h6UW1MYkZRdldzcGVRZ3p4X0tJ?oc=5"}, {"title": "India Sets Carbon Intensity Targets for 255 Steel Plants - ESG News", "source": "Google News", "time": "3 hours ago", "summary": "India Sets Carbon Intensity Targets for 255 Steel Plants  ESG News", "link": "https://news.google.com/rss/articles/CBMickFVX3lxTE1qQUJ1NDQwS2tuNFhfYk9VNTVITVVRRFVfRVhzcWpsYXpwNnl5cVI2WkYwcjhGa241OHcwRjZ2X0RZMmNOeDY0WmtIOG91SWRHalA1bmtqeG8wOGY4UUxOdEFaNHlqVGZVOTJPR1RFTXRmdw?oc=5"}, {"title": "Fidelity Global HY Corp Bond Research Enhanced PAB UCITS ETF (Dist) GBP-Hedged | IE000C1SVLJ9 | A42FUL - extraETF", "source": "Google News", "time": "23 hours ago", "summary": "Fidelity Global HY Corp Bond Research Enhanced PAB UCITS ETF (Dist) GBP-Hedged | IE000C1SVLJ9 | A42FUL  extraETF", "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTFA4Tlg0ZnVrbkRTbmpwX2huU05HUVRuMlpVUjhEZmx3NmZqekhGVVB4Y0pjWkpjaTJPS1U1NHFHREJiTFFFZGwwSHU5X3hnbmhEdVRLa1I1cldWaWhK?oc=5"}, {"title": "Brazil Opens $18 Million Emergency Credit for Amazon Fire Fight - ESG News", "source": "Google News", "time": "2 hours ago", "summary": "Brazil Opens $18 Million Emergency Credit for Amazon Fire Fight  ESG News", "link": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5Vd0U3czBreVhCZkNjVmNBdUdxOVFkOEhCWlEwbVJ3d1pVbThOazZkVkhVaUpnbm01aHhEVzR0V0w3cUVBeEdqWDczdjNuNjk1M1pRQzVCejdGQ2JLWW01di1hMGMyczh4Uk5Bbnotcw?oc=5"}, {"title": "Before Gavin Newsom Runs on Climate, Check the Math - Mother Jones", "source": "Google News", "time": "46 min ago", "summary": "Before Gavin Newsom Runs on Climate, Check the Math  Mother Jones", "link": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQWjJQRURIaF9XNktwYTFuNGE1cmVMTUJ2T21JNXRTSjhodVlKZF9CSVNLb19IUmtneVg2alF6WkkxTWJUZmRtV2dhcVdHR0RWWk5xZWlYSGZ4cW5odVMyVGZrTDVkUEJSWHNlT3NfelNzenY3VVR0aGJwWHV6R1B1WXlkSC14QlY2X1FVRGJvTE00T0hVSUxhUDduZ1U?oc=5"}, {"title": "Ethiopia Unveils COP32 Logo as Africa Pushes for Climate Finance - Bantu Gazette", "source": "Google News", "time": "10 min ago", "summary": "Ethiopia Unveils COP32 Logo as Africa Pushes for Climate Finance  Bantu Gazette", "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQeU1GRWlOV2Q3LXVPeFlCZGFzZDFnZTl6ai1jUjB2dHpHbDQxd21BUTFRUnlVcXFlYjdGSVdmMW1teHZaWmtuLTVIWG5CaklsUnM1Wk9TT3JpdUpUbmhQZHV5ZXBQZTlxM2w1Y3JoQTR2NUNsY1FRdHlTUExyRnpFcV9GY0tYcWpiTGx6N2tNaXdxLXJ4?oc=5"}, {"title": "Earl Zimmerman | First Climate and Energy News Roundup of 2027 - Augusta Free Press", "source": "Google News", "time": "19 hours ago", "summary": "Earl Zimmerman | First Climate and Energy News Roundup of 2027  Augusta Free Press", "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOMDNvQzZBWTI5emRYWDF5WEYzM2NLb0hUUE1YZ0VXMWp5ZFB0OXk2RXotNzFmZ19RX01sNzlrTWNhek9TOEk4TEVKb3Zjc1NkY1FUM2VYY0pmTlIzYUM1MWgxX3FXSFdjaGpjRzJLZXp4MTBVYkM4Y2V2dFJQOU9ESXpvdFppSzUxekVXNUhBUlcyTkE2N2hra21pOA?oc=5"}, {"title": "AfDB Approves $6.14m To Back 100 Youth-led Climate Businesses Across Africa - LEADERSHIP Newspapers", "source": "Google News", "time": "10 hours ago", "summary": "AfDB Approves $6.14m To Back 100 Youth-led Climate Businesses Across Africa  LEADERSHIP Newspapers", "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxOdGc3TTFGRmE0MlR5ZTJQX0tDczRxVmx2VmNZWWRXeVU2RTJzWWxsZUVKRTdwSnhXQzMzYjd0SkdVTWhuRi1INlZjTEVEa0dUNFhadk5ZTXdVR2xpY3pSWFoxTlBLRlY3Rktqci0wUmtveWhXTm83WnRkWnJVOG5fNFU5WjgxY1A0RG1BNEE0ZURBd3ZtczNZOGdmZnJ6dw?oc=5"}, {"title": "Ex-Rep hails Tinubu’s climate reforms, urges govs to release LG funds - Head Topics", "source": "Google News", "time": "8 hours ago", "summary": "Ex-Rep hails Tinubu’s climate reforms, urges govs to release LG funds  Head Topics", "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxPNFl4YW96UzJwUzdiSi05dzh4STYwOFQ3a18tNEMxc241dVdfVlFnWWx1U05XaTF5TXExaHVNaVpMd1Y2ak5UOWFCNVJUM2k1Zl9abVppbVhRRUMxSDhPZHBEUFhZWWpQVkJSQ0RlcXItRmlnMnFfZGFNUG5uZ1E2R2g5d0luVmJfTG02WERPMldYYnNzZGc?oc=5"}]}, "latam": {"label": "🌎 LATAM", "items": [{"title": "Iran launches wave of counterstrikes as Trump vows to push ahead with renewed war - Reuters", "source": "Google News", "time": "34 min ago", "summary": "Iran launches wave of counterstrikes as Trump vows to push ahead with renewed war  Reuters", "link": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxOZV9BSjkwOG1SWG8zZVExRVg0U0N1Mk1TSGN5cGJGREFnWFBWQzlqclNOUFR0YXNQTUVIQWMtYnBSckJ3a2VqOHNaOEFDN0dEb2J6bFIyMUhWclk0NEl0V3p2bDVxNXhseTFqNTRWSkxRUndtaTg5VVlFVFRQc2VzSDlLN0ZPQjhoZHh0c0lTT0dWSVRVQkd4b0xJMmlYREMxZlpIR2d4OXJXNUE?oc=5"}, {"title": "South Korea expects limited immediate energy supply impact from Iran war - Reuters", "source": "Google News", "time": "9 hours ago", "summary": "South Korea expects limited immediate energy supply impact from Iran war  Reuters", "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxQbDhfMjllR1hkRFZBcjY0cS1lM0JfVDhaXzMxYklNeTdiQXp1VXFSb0R0RkpVSjNrMUFPcUpjdXF4a2dnU21obExxWjBaVkhZSkJ2RDdoVFlvYV9UOEVJdzVfZGRWSW1DWlM4OG1kLXQ3OUlFSDMxcTBsLWtvTkxRa1c5TElvc25lcExPcnJzY1VkV3NQcXU0Ujc4LThGZVN6U01xUFpzUXpaRklZWWN1N2Rmb3RWQnE1QllMczlXS1Q?oc=5"}, {"title": "AGOA exclusion exposes SA agri exports to higher US tariffs - Farmer&#x27;s Weekly SA", "source": "Google News", "time": "1 hour ago", "summary": "AGOA exclusion exposes SA agri exports to higher US tariffs  Farmer&#x27;s Weekly SA", "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxOb0gtN3ZGMDFlWlJmVklQR1I1ZG1lT29nT3ZfYmZ1TG42V1hfY09BUEhUQWc1NE5ZZTQtUGVPa2xxWjNBcEpBbi1CNG8tbmVfYkFjb1pwX3ZQR1JlWWREZ1pmM3dDV3BuU0ZqX2lseVRMeTNZazNHbDh1U0tyMDRyMk1NdHVWNnhnU2owSVdEUk81S0gxdmJ2emU5ZUMzMGtaMXhWYXRGOEhXYVJ4cVgwVnFUcXV6dw?oc=5"}]}};
+const EVENT_CALENDAR = [{"date": "2027-01-01", "date_display": "Jan 01, 2027 (Fri)", "title": "🇺🇸 US Non-Farm Payrolls (Jan)", "category": "Jobs Data", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": -2, "status": "JUST PASSED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-01-12", "date_display": "Jan 12, 2027 (Tue)", "title": "🇺🇸 US CPI Inflation Data (Jan)", "category": "Inflation", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 9, "status": "UPCOMING", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-01-12", "date_display": "Jan 12, 2027 (Tue)", "title": "🇮🇳 India CPI Data (Jan)", "category": "Inflation", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 9, "status": "UPCOMING", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-01-22", "date_display": "Jan 22, 2027 (Fri)", "title": "🇪🇺 ECB Rate Decision (Jan 22)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Europe", "country": "", "days_away": 19, "status": "UPCOMING", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-01-23", "date_display": "Jan 23, 2027 (Sat)", "title": "🇯🇵 BOJ Rate Decision (Jan 23)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Asia", "country": "", "days_away": 20, "status": "UPCOMING", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-01-28", "date_display": "Jan 28, 2027 (Thu)", "title": "🇺🇸 FOMC Rate Decision (Jan 27-28)", "category": "Central Bank", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 25, "status": "UPCOMING", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-01-28", "date_display": "Jan 28, 2027 (Thu)", "title": "🇮🇳 F&O Monthly Expiry (Jan)", "category": "Derivatives", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 25, "status": "UPCOMING", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-01-30", "date_display": "Jan 30, 2027 (Sat)", "title": "🇺🇸 US GDP Advance Estimate", "category": "GDP", "impact": "🟡 MEDIUM", "region": "USA", "country": "", "days_away": 27, "status": "UPCOMING", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-02-01", "date_display": "Feb 01, 2027 (Mon)", "title": "🇮🇳 India Union Budget", "category": "Fiscal Policy", "impact": "🔴 HIGH", "region": "India", "country": "", "days_away": 29, "status": "UPCOMING", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-02-05", "date_display": "Feb 05, 2027 (Fri)", "title": "🇺🇸 US Non-Farm Payrolls (Feb)", "category": "Jobs Data", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 33, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-02-06", "date_display": "Feb 06, 2027 (Sat)", "title": "🇮🇳 RBI MPC Repo Rate Decision (Feb)", "category": "Central Bank", "impact": "🔴 HIGH", "region": "India", "country": "", "days_away": 34, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-02-12", "date_display": "Feb 12, 2027 (Fri)", "title": "🇮🇳 India CPI Data (Feb)", "category": "Inflation", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 40, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-02-13", "date_display": "Feb 13, 2027 (Sat)", "title": "🇺🇸 US CPI Inflation Data (Feb)", "category": "Inflation", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 41, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-02-25", "date_display": "Feb 25, 2027 (Thu)", "title": "🇮🇳 F&O Monthly Expiry (Feb)", "category": "Derivatives", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 53, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-02-28", "date_display": "Feb 28, 2027 (Sun)", "title": "🇮🇳 India GDP Data (Feb)", "category": "GDP", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 56, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-03-01", "date_display": "Mar 01, 2027 (Mon)", "title": "🛢️ OPEC+ Meeting (Mar)", "category": "Energy", "impact": "🟡 MEDIUM", "region": "Global", "country": "", "days_away": 57, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-03-05", "date_display": "Mar 05, 2027 (Fri)", "title": "🇺🇸 US Non-Farm Payrolls (Mar)", "category": "Jobs Data", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 61, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-03-05", "date_display": "Mar 05, 2027 (Fri)", "title": "🇪🇺 ECB Rate Decision (Mar 5)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Europe", "country": "", "days_away": 61, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-03-12", "date_display": "Mar 12, 2027 (Fri)", "title": "🇺🇸 US CPI Inflation Data (Mar)", "category": "Inflation", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 68, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-03-12", "date_display": "Mar 12, 2027 (Fri)", "title": "🇮🇳 India CPI Data (Mar)", "category": "Inflation", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 68, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-03-13", "date_display": "Mar 13, 2027 (Sat)", "title": "🇯🇵 BOJ Rate Decision (Mar 13)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Asia", "country": "", "days_away": 69, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-03-18", "date_display": "Mar 18, 2027 (Thu)", "title": "🇺🇸 FOMC Rate Decision (Mar 17-18)", "category": "Central Bank", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 74, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-03-25", "date_display": "Mar 25, 2027 (Thu)", "title": "🇮🇳 F&O Monthly Expiry (Mar)", "category": "Derivatives", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 81, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-04-02", "date_display": "Apr 02, 2027 (Fri)", "title": "🇺🇸 US Non-Farm Payrolls (Apr)", "category": "Jobs Data", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 89, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-04-08", "date_display": "Apr 08, 2027 (Thu)", "title": "🇮🇳 RBI MPC Repo Rate Decision (Apr)", "category": "Central Bank", "impact": "🔴 HIGH", "region": "India", "country": "", "days_away": 95, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-04-12", "date_display": "Apr 12, 2027 (Mon)", "title": "🇮🇳 India CPI Data (Apr)", "category": "Inflation", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 99, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-04-13", "date_display": "Apr 13, 2027 (Tue)", "title": "🇺🇸 US CPI Inflation Data (Apr)", "category": "Inflation", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 100, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-04-16", "date_display": "Apr 16, 2027 (Fri)", "title": "🇪🇺 ECB Rate Decision (Apr 16)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Europe", "country": "", "days_away": 103, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-04-29", "date_display": "Apr 29, 2027 (Thu)", "title": "🇺🇸 FOMC Rate Decision (Apr 28-29)", "category": "Central Bank", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 116, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-04-29", "date_display": "Apr 29, 2027 (Thu)", "title": "🇯🇵 BOJ Rate Decision (Apr 29)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Asia", "country": "", "days_away": 116, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-04-29", "date_display": "Apr 29, 2027 (Thu)", "title": "🇮🇳 F&O Monthly Expiry (Apr)", "category": "Derivatives", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 116, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-04-30", "date_display": "Apr 30, 2027 (Fri)", "title": "🇺🇸 US GDP Advance Estimate", "category": "GDP", "impact": "🟡 MEDIUM", "region": "USA", "country": "", "days_away": 117, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-05-07", "date_display": "May 07, 2027 (Fri)", "title": "🇺🇸 US Non-Farm Payrolls (May)", "category": "Jobs Data", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 124, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-05-12", "date_display": "May 12, 2027 (Wed)", "title": "🇺🇸 US CPI Inflation Data (May)", "category": "Inflation", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 129, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-05-12", "date_display": "May 12, 2027 (Wed)", "title": "🇮🇳 India CPI Data (May)", "category": "Inflation", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 129, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-05-27", "date_display": "May 27, 2027 (Thu)", "title": "🇮🇳 F&O Monthly Expiry (May)", "category": "Derivatives", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 144, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-05-30", "date_display": "May 30, 2027 (Sun)", "title": "🇮🇳 India GDP Data (May)", "category": "GDP", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 147, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-06-01", "date_display": "Jun 01, 2027 (Tue)", "title": "🛢️ OPEC+ Meeting (Jun)", "category": "Energy", "impact": "🟡 MEDIUM", "region": "Global", "country": "", "days_away": 149, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-06-04", "date_display": "Jun 04, 2027 (Fri)", "title": "🇺🇸 US Non-Farm Payrolls (Jun)", "category": "Jobs Data", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 152, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-06-04", "date_display": "Jun 04, 2027 (Fri)", "title": "🇪🇺 ECB Rate Decision (Jun 4)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Europe", "country": "", "days_away": 152, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-06-05", "date_display": "Jun 05, 2027 (Sat)", "title": "🇮🇳 RBI MPC Repo Rate Decision (Jun)", "category": "Central Bank", "impact": "🔴 HIGH", "region": "India", "country": "", "days_away": 153, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-06-12", "date_display": "Jun 12, 2027 (Sat)", "title": "🇮🇳 India CPI Data (Jun)", "category": "Inflation", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 160, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-06-12", "date_display": "Jun 12, 2027 (Sat)", "title": "🇯🇵 BOJ Rate Decision (Jun 12)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Asia", "country": "", "days_away": 160, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-06-13", "date_display": "Jun 13, 2027 (Sun)", "title": "🇺🇸 US CPI Inflation Data (Jun)", "category": "Inflation", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 161, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-06-17", "date_display": "Jun 17, 2027 (Thu)", "title": "🇺🇸 FOMC Rate Decision (Jun 16-17)", "category": "Central Bank", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 165, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-06-24", "date_display": "Jun 24, 2027 (Thu)", "title": "🇮🇳 F&O Monthly Expiry (Jun)", "category": "Derivatives", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 172, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-07-02", "date_display": "Jul 02, 2027 (Fri)", "title": "🇺🇸 US Non-Farm Payrolls (Jul)", "category": "Jobs Data", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 180, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-07-12", "date_display": "Jul 12, 2027 (Mon)", "title": "🇺🇸 US CPI Inflation Data (Jul)", "category": "Inflation", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 190, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-07-12", "date_display": "Jul 12, 2027 (Mon)", "title": "🇮🇳 India CPI Data (Jul)", "category": "Inflation", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 190, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-07-16", "date_display": "Jul 16, 2027 (Fri)", "title": "🇪🇺 ECB Rate Decision (Jul 16)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Europe", "country": "", "days_away": 194, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-07-17", "date_display": "Jul 17, 2027 (Sat)", "title": "🇯🇵 BOJ Rate Decision (Jul 17)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Asia", "country": "", "days_away": 195, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-07-29", "date_display": "Jul 29, 2027 (Thu)", "title": "🇺🇸 FOMC Rate Decision (Jul 28-29)", "category": "Central Bank", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 207, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-07-29", "date_display": "Jul 29, 2027 (Thu)", "title": "🇮🇳 F&O Monthly Expiry (Jul)", "category": "Derivatives", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 207, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-07-30", "date_display": "Jul 30, 2027 (Fri)", "title": "🇺🇸 US GDP Advance Estimate", "category": "GDP", "impact": "🟡 MEDIUM", "region": "USA", "country": "", "days_away": 208, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-08-06", "date_display": "Aug 06, 2027 (Fri)", "title": "🇺🇸 US Non-Farm Payrolls (Aug)", "category": "Jobs Data", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 215, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-08-07", "date_display": "Aug 07, 2027 (Sat)", "title": "🇮🇳 RBI MPC Repo Rate Decision (Aug)", "category": "Central Bank", "impact": "🔴 HIGH", "region": "India", "country": "", "days_away": 216, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-08-12", "date_display": "Aug 12, 2027 (Thu)", "title": "🇮🇳 India CPI Data (Aug)", "category": "Inflation", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 221, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-08-13", "date_display": "Aug 13, 2027 (Fri)", "title": "🇺🇸 US CPI Inflation Data (Aug)", "category": "Inflation", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 222, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-08-26", "date_display": "Aug 26, 2027 (Thu)", "title": "🇮🇳 F&O Monthly Expiry (Aug)", "category": "Derivatives", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 235, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-08-29", "date_display": "Aug 29, 2027 (Sun)", "title": "🇮🇳 India GDP Data (Aug)", "category": "GDP", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 238, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-09-01", "date_display": "Sep 01, 2027 (Wed)", "title": "🛢️ OPEC+ Meeting (Sep)", "category": "Energy", "impact": "🟡 MEDIUM", "region": "Global", "country": "", "days_away": 241, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-09-03", "date_display": "Sep 03, 2027 (Fri)", "title": "🇺🇸 US Non-Farm Payrolls (Sep)", "category": "Jobs Data", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 243, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-09-10", "date_display": "Sep 10, 2027 (Fri)", "title": "🇪🇺 ECB Rate Decision (Sep 10)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Europe", "country": "", "days_away": 250, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-09-12", "date_display": "Sep 12, 2027 (Sun)", "title": "🇺🇸 US CPI Inflation Data (Sep)", "category": "Inflation", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 252, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-09-12", "date_display": "Sep 12, 2027 (Sun)", "title": "🇮🇳 India CPI Data (Sep)", "category": "Inflation", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 252, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-09-16", "date_display": "Sep 16, 2027 (Thu)", "title": "🇺🇸 FOMC Rate Decision (Sep 15-16)", "category": "Central Bank", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 256, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-09-18", "date_display": "Sep 18, 2027 (Sat)", "title": "🇯🇵 BOJ Rate Decision (Sep 18)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Asia", "country": "", "days_away": 258, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-09-30", "date_display": "Sep 30, 2027 (Thu)", "title": "🇮🇳 F&O Monthly Expiry (Sep)", "category": "Derivatives", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 270, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-10-01", "date_display": "Oct 01, 2027 (Fri)", "title": "🇺🇸 US Non-Farm Payrolls (Oct)", "category": "Jobs Data", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 271, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-10-07", "date_display": "Oct 07, 2027 (Thu)", "title": "🇮🇳 RBI MPC Repo Rate Decision (Oct)", "category": "Central Bank", "impact": "🔴 HIGH", "region": "India", "country": "", "days_away": 277, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-10-12", "date_display": "Oct 12, 2027 (Tue)", "title": "🇮🇳 India CPI Data (Oct)", "category": "Inflation", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 282, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-10-13", "date_display": "Oct 13, 2027 (Wed)", "title": "🇺🇸 US CPI Inflation Data (Oct)", "category": "Inflation", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 283, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-10-28", "date_display": "Oct 28, 2027 (Thu)", "title": "🇺🇸 FOMC Rate Decision (Oct 27-28)", "category": "Central Bank", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 298, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-10-28", "date_display": "Oct 28, 2027 (Thu)", "title": "🇮🇳 F&O Monthly Expiry (Oct)", "category": "Derivatives", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 298, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-10-29", "date_display": "Oct 29, 2027 (Fri)", "title": "🇪🇺 ECB Rate Decision (Oct 29)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Europe", "country": "", "days_away": 299, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-10-30", "date_display": "Oct 30, 2027 (Sat)", "title": "🇯🇵 BOJ Rate Decision (Oct 30)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Asia", "country": "", "days_away": 300, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-10-30", "date_display": "Oct 30, 2027 (Sat)", "title": "🇺🇸 US GDP Advance Estimate", "category": "GDP", "impact": "🟡 MEDIUM", "region": "USA", "country": "", "days_away": 300, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-11-05", "date_display": "Nov 05, 2027 (Fri)", "title": "🇺🇸 US Non-Farm Payrolls (Nov)", "category": "Jobs Data", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 306, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-11-12", "date_display": "Nov 12, 2027 (Fri)", "title": "🇺🇸 US CPI Inflation Data (Nov)", "category": "Inflation", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 313, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-11-12", "date_display": "Nov 12, 2027 (Fri)", "title": "🇮🇳 India CPI Data (Nov)", "category": "Inflation", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 313, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-11-25", "date_display": "Nov 25, 2027 (Thu)", "title": "🇮🇳 F&O Monthly Expiry (Nov)", "category": "Derivatives", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 326, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-11-28", "date_display": "Nov 28, 2027 (Sun)", "title": "🇮🇳 India GDP Data (Nov)", "category": "GDP", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 329, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-12-01", "date_display": "Dec 01, 2027 (Wed)", "title": "🛢️ OPEC+ Meeting (Dec)", "category": "Energy", "impact": "🟡 MEDIUM", "region": "Global", "country": "", "days_away": 332, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-12-03", "date_display": "Dec 03, 2027 (Fri)", "title": "🇺🇸 US Non-Farm Payrolls (Dec)", "category": "Jobs Data", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 334, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-12-04", "date_display": "Dec 04, 2027 (Sat)", "title": "🇮🇳 RBI MPC Repo Rate Decision (Dec)", "category": "Central Bank", "impact": "🔴 HIGH", "region": "India", "country": "", "days_away": 335, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-12-09", "date_display": "Dec 09, 2027 (Thu)", "title": "🇺🇸 FOMC Rate Decision (Dec 8-9)", "category": "Central Bank", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 340, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-12-12", "date_display": "Dec 12, 2027 (Sun)", "title": "🇮🇳 India CPI Data (Dec)", "category": "Inflation", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 343, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-12-13", "date_display": "Dec 13, 2027 (Mon)", "title": "🇺🇸 US CPI Inflation Data (Dec)", "category": "Inflation", "impact": "🔴 HIGH", "region": "USA", "country": "", "days_away": 344, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-12-17", "date_display": "Dec 17, 2027 (Fri)", "title": "🇪🇺 ECB Rate Decision (Dec 17)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Europe", "country": "", "days_away": 348, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-12-18", "date_display": "Dec 18, 2027 (Sat)", "title": "🇯🇵 BOJ Rate Decision (Dec 18)", "category": "Central Bank", "impact": "🟡 MEDIUM", "region": "Asia", "country": "", "days_away": 349, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}, {"date": "2027-12-30", "date_display": "Dec 30, 2027 (Thu)", "title": "🇮🇳 F&O Monthly Expiry (Dec)", "category": "Derivatives", "impact": "🟡 MEDIUM", "region": "India", "country": "", "days_away": 361, "status": "SCHEDULED", "actual": "", "forecast": "", "previous": ""}];
+const EVENT_NEWS = [{"title": "RBI Monetary Policy Date and Time: Check December 4 Repo Rate Decision Schedule and Rate Hike Expectations - Kotak Neo", "source": "Google News", "time": "Dec 03, 2026", "summary": "RBI Monetary Policy Date and Time: Check December 4 Repo Rate Decision Schedule and Rate Hike Expectations  Kotak Neo", "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxOdFJ1ZTluajNEdi12czJ1dFlQa1JHYWk2aHlUa3ViampiaTBRLXFYczJCd0l5M2V0UnBvU193ekRrSFRjX09yR1FIaVpCYXpZckw0UUgxNERQQUtHcVdIRnZTSUFEWERZV1IyOGxUNUVqOWIyQWtxcmJuZVM2S19kT0JkMmF5VGFIRDFidms5VDB1bU1tMW5pUVFldWptZWdjOFhUZWpybF9vaElKZ0NnaFk3eFctV3dvRGRmSWVOXzA5YkxJZUc2U2JwUUlETHBNdmRORXBn?oc=5"}, {"title": "RBI MPC hikes repo rate by 50 bps to 6% in Dec policy, maintains calibrated tightening stance - bfsi.economictimes.indiatimes.com", "source": "Google News", "time": "Dec 08, 2026", "summary": "RBI MPC hikes repo rate by 50 bps to 6% in Dec policy, maintains calibrated tightening stance  bfsi.economictimes.indiatimes.com", "link": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxNNExMNnFOWkZXUG5CbFA3V0VJbGJLbFJfd0QxS1lnaDZ1MXZDV0l5UUVtU3A5NGs0VWRSTGU5UFhOdGtFUHVid3RNUEM1ajVXYmlfeW5NLUY1WW4xMjJ6S0RSanNRS19LUklGOGVEQjU3YXVFakdTM002b19HTWkwZmZqSnBrdVliLVJpNW9MaXZZOEV1S0JTYk5pS01ndmRhOU9zekduYU9YUkRhZ1dTWWJmNGFEc3hBRF9UeGJuZWJsekNFeVR2VS1abER4SmlsV0RiaGRRY1FkRjRnOHhoaGc1bVVuak3SAewBQVVfeXFMUGZCUjdBdnRmMDRoRksyV2luTHg0WUNsYk1OX01qQWtJajBJSkp2MmYtLVV2WmVOWUg0YkRxSDJsUl9udXhZMFR5OHZxNDNOd0hCNjh2WUR6WUM3aS04ZmhyQXZ0YTZrdUVITU5CcDJzV1o1aENDVVpzQ21DZU55V0V0d3dRdlVIdEFFX3dWdk51YndxMHJMbzBVbGx2SUFiZ3VRM3dZWXdqSXppU1hkNUYxamg3VXpHY1ducEZiVnBJY0VLdVNuTDRXbFg0dW5paVVNVnhCM3ZIRXpsTHZ0QkZhNjI5aU5nMWJQYzY?oc=5"}, {"title": "RBI MPC Meeting December 2026: Will The Repo Rate change Again? Here&#x27;s What Happened In October - Jagran Josh", "source": "Google News", "time": "Nov 30, 2026", "summary": "RBI MPC Meeting December 2026: Will The Repo Rate change Again? Here&#x27;s What Happened In October  Jagran Josh", "link": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxNYWRYQmdiUFgwcXZmU2hYc0RYVGpzVkN4UExNU1ItVXRIalFBXzlNNmQ2aDI5RHp2dlAzYjBqMWh3d1cyQTFwSVJ6Y2hlMDlKeTlrcXd1cmEwWDJHa0ZlMVk3WWZzZFdrelpzMXVad3R3LWc1TVpMeXV3VFFNUHpFa3RtdUU1aDdwRjFFZ2daal9BOUVOZy04ZElSVkw0WTk3ajZGR0ZJcUFTQURIZ0dNdHZPVjRBWl9TeDNQQUVOVEJBdWJiQ19oWkxCcEVLOW5xY2ZDR0pSWlltdlBXNHotVTJ3VDTSAesBQVVfeXFMUGRwRUYtTkxpbjVOdTE4QWxZRmt2d0tXTGNBMk40NHBYa1FRcHV2M3ZMSU1oTHJMWFdLY2F0cVBERGhpRUcyWE5idjlqamFFa2NEdTFSZExjemJtZVdtb1JSQUZXU0dDYThZV0NQVi16XzRCcE5mNVZ0bDNsYVJiV1BrZW5OUWVXLTA0VlpTY21adHRsZTBWUzBNcm1GTk1ISFZodHVnQk1sQlpZbHh4NEZua3NnbnF1QkpWUjFGY09RazJVQWpKOVppNm91T3ZEdXB1dFpPdUFZeXpzeXdSMGZQcmZ5Ym4tcVpqVQ?oc=5"}, {"title": "RBI MPC Meeting December 2026: Schedule, repo rate decision time, expectations - CNBC TV18", "source": "Google News", "time": "Dec 03, 2026", "summary": "RBI MPC Meeting December 2026: Schedule, repo rate decision time, expectations  CNBC TV18", "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNTng0bGRScjd1NGVFR2FZb0drZi1kNFNMUlNsY21NbThpcmdyLVdvV1V3cUhndEZZTDVMM1lDRUpScXkwWmZyVzZOemc2U2lmSndfQVJkOGVHNnYxaVFzSzJBcjJweEJVYk1ZUHIyTlZNRnptLS1JN213YlF3ajQwRFMtYnhrN0ZrVUVBREpheVJRRGZGSjlVTUN5ZXV0cEx3WVYwV3BTdWpYX3hNak9FMHVrS19HT1AzbE51eE1B0gHDAUFVX3lxTE1ubXNSRUZ0TnVRSjBaTms5YXJCWms3R2xXRFFob3FmS1M3WTVTdXZKanJ6RjZveTl6Y3NCdHVzSDRvNnd0SlFqU1ZGU1E3WTNkX0Jqa0otY0pUSUpyZkRVWHk0eWtfSVI4VHJoLUhHX1RrZkRYWGxDN2dkYzhmYk55d1VPUXFxX3lQYTFBWXhfTEwxLUcydlRwd2Y3a2NHb01oZHlYQkpTNEczdkI1SUlKLVBnWUxwa0N3OWZDVmFKYndwcw?oc=5"}, {"title": "RBI Monetary Policy December 2026: How will a Repo Rate hike impact your EMIs, Bank Stocks and the Rupee? - Equitypandit", "source": "Google News", "time": "Dec 02, 2026", "summary": "RBI Monetary Policy December 2026: How will a Repo Rate hike impact your EMIs, Bank Stocks and the Rupee?  Equitypandit", "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxPREZoTW5CRUhqV0RFeU1fc2N2dmQwdU5xZXdXbndJUzQ5djlPUndJbV9nczUzSmRUc2wyN1RjZzM0WEgxcWJOVEpQM29lZ0ZWemc0RVlzbWFPanRxQXBUZFNURjBwLVByWVZoeGFaUmIza0VHeUZYZEF4MV9WRUk5M3gwaXpma3kxVjlsWG5LLTFOTjNKcVE?oc=5"}, {"title": "Upcoming RBI MPC meeting: How a 25–50 bps repo rate hike could impact your home loan EMIs and fixed deposit returns - Livemint", "source": "Google News", "time": "Dec 02, 2026", "summary": "Upcoming RBI MPC meeting: How a 25–50 bps repo rate hike could impact your home loan EMIs and fixed deposit returns  Livemint", "link": "https://news.google.com/rss/articles/CBMijwJBVV95cUxPekhpajREZ01NVkhuam9DRWhjbTBIZ1MxX2xka3ZGelh4UjRTbGtkX3R5UElYeEhGdmtTdXNPQzI5UzVXd1A0TEFhNUN2OXNDLW1rbHF6aUROMU5BU2JId0NweGVFekdHTnQ3RFNrdmRJMWFEZUNCTHVoalVQTzlkc3lPUjV6SG8tcnlyblRLNWw0UTI3bWsta09ULXdvOVFiNEJDUUpkaEV2YjZRTlFuTVBwblBBSHFVU1YycEtMWG1BNTdWbnhhWnBZR3lMZld3R2h2WHQ2R2ZJNnhXbWNBQklGSWNQSlNuUlRmQVMwakE3ckNjR1Q4UUktcjI1N2JPdjRVX1JNQVM3eWNHbmNN0gGUAkFVX3lxTE9qaUZHRTE2bEhOYkxQRC0xM2s3dndpT3FRNEZDMlZFVDAyZm9Ea2M2U0ZQZFV2WWxCQkFpUEtvRlVlTjVPTHY2a1dIT2lZMWFsdmNBdlVsb0xMUVplMVNfemNiQVJjRVZTTUlNdHA3S1Q0Y2lRWFlTeUROLVhXYW1UbWh4YjFvb2xFeVNCUmVtODBkWVFScGQ5QjZ2SXlzaU81YzUwV3hybks3OENKbHFEck8ydnctX1NldGg5T25vcTAyNThmbnJNbkNfZHJlR09obmZzX1oxbXEza3RmUGt4MHBkWENEd3QtU0F2OVo4T1FscmlzeWgzNzNMVExkVl9lQ0JJWnJsSVktRDVxTGV3YUpvRQ?oc=5"}, {"title": "RBI MPC Decision: How Will Bank Nifty React To Repo Rate Hike? - NDTV Profit", "source": "Google News", "time": "Dec 04, 2026", "summary": "RBI MPC Decision: How Will Bank Nifty React To Repo Rate Hike?  NDTV Profit", "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQYWVrbTNkWFZULXJsN2NHUWtBZzQwb1FwWF8zNGZwZ1hBSHFmSWpmckhvOF9qT1hvSmRiX3g3LXBJRklVNWRRMHVRMTl1TUxJcElfcWJsRWhqUTJ4YlRBUXFJX3g0ckhlMGhqYkg2d1NFSmpWRFRBeWUzTTNLUk5wWXRLMHlzblQyZDZXZzdMeF9Hb2owak42ekNSajZySi1WRS14WFhyZ9IBrwFBVV95cUxOQXhKN2phNl8yMG9yUG4wUEJNR2dPQTRGMjNKUDFTQnhpRnBoR1pFT3JuanlBQzFpY18yY2pfRE9tUUVkLXdrZ0p2MnBHbEROblFTdEhWVFRCNU9acXNIUGhrVFpzRFVzVlJiaGZpUEt6Zm1KT0Q2akdpY3hUN2YtNkdnMFZESVRqdkVuYWd1eUZ6bkZEQUdjT2gzdEdESEdPOGx5R3ZZRldveldOUmYw?oc=5"}, {"title": "RBI Repo Rate Decision: Will Your Home And Car Loans Become More Expensive? - NDTV", "source": "Google News", "time": "Dec 03, 2026", "summary": "RBI Repo Rate Decision: Will Your Home And Car Loans Become More Expensive?  NDTV", "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQell3VFlPVjZDa05hcjZqZ2s4WlNVZGdRZjhnclFoNlEtVEUwUXNMZlZ0bHBJU2ZOY2RPNUQ0dmhzWWU5X2M3c1NTNmNlWHh6NDVFaU9vWW5aOG11VzJYczQxZVowOE15WkZvTkVVTkxOMjdtS2JqNlRHTmhDeEZVSTF0Vy1iQ2tseGJPcjFwLVVZc3R3cWwxaEkyNi1mNDNxa2VKQ2ZqSTctZ29ZRW9GdzZ0YTFJQlZyTEFtTDRR0gHGAUFVX3lxTFBRaXlYY2owOEdFT1JxaXJoSUFYVnlUWU5tWGJlWHY1WGFsbmw3b3FJSk9MM0hlN2VPZ2J1SkM0ZHk2N1Nrc1FReWsyVDBGT081WDN1LUJRX2dLRmVOOHFRTks2RDdpc0ZVNzVRa3JZcGJHaVpOWldGbXRoNnFPQ0hIVjhmM1RGeFpkUmt5OTN4SUtiRlNBZFh1UTVwdUtuRHVEYmI2SXh5UmJSQmp3d2VybDJNdDRqbTNtV3p2WHN3N3dVX2ZUQQ?oc=5"}, {"title": "RBI repo rate decision on December 4: Will your home loan EMI go up? What homebuyers need to know - Upstox", "source": "Google News", "time": "Dec 02, 2026", "summary": "RBI repo rate decision on December 4: Will your home loan EMI go up? What homebuyers need to know  Upstox", "link": "https://news.google.com/rss/articles/CBMi-wFBVV95cUxNWGRrZGN3aHF4SU4zV2k0c1R3YkhnbVJiTlJrejgtQ1ZtWHFGMjd3RXdJbEcyNGxwekpobVBxczNfZXZwa2ZveVpyRDBhQWh0LWxaUWp4eks0RVp1THV0cTVUQ3R2eEpVeWx0RTNBSnJfekhyV2RXV3pzVC0wMXV4djBUMDFtXzY1Mm1JaDBSZDhvMkFxdGVfLU9wZThRcFAtRjA5WGR6M1I5TGhpNUVfNzlrMXlFM0I4czVEZGg0NWVNYUFRcmZqOVNrOENMRHM3Mkd5RFFOZHVIV0tYREpUZzUzOHh3ci01X3pQWVFnS19ObEo2d3hXZmd2RQ?oc=5"}, {"title": "RBI MPC Meeting 2026 Live Updates: Repo Rate Raises To 6%; Check Inflation Outlook, GDP Forecast And Key Announcements By Governor Sanjay Malhotra - Jagran Josh", "source": "Google News", "time": "Dec 04, 2026", "summary": "RBI MPC Meeting 2026 Live Updates: Repo Rate Raises To 6%; Check Inflation Outlook, GDP Forecast And Key Announcements By Governor Sanjay Malhotra  Jagran Josh", "link": "https://news.google.com/rss/articles/CBMimwJBVV95cUxPNm1fYUxjakg0cTZfNU83NXEzMktpdXJLVUs2QlpzMzVoZHZPVk9KNFNESGJjT0NMbmVTYmpGZVh4UF94djRlekc5QXpsbzZKNS1FQzJlVnZEWUxWT2RsMUR0VmdEQmljeWstR1hkOFpHUDhaYzFneWZBYlZtTHdaZWVwSlIzVGs2MWJpMHdFMUM0SGozci1HSWt2ZlVDSUtNRHRwVDFwcWllb0ZjamtmU3VOMVVJeTFFam5Ibm9pbHBXMzVLcUEyRTJpUFN2VmxFcFlISEx0UC1HNGo1cVktWHNjNnVjNE1wQ1RjZXFXei1ublNKbkhKXzRRUWRIcDAzSW4tWmhjZXhLamJrQl9scEpVYlVoYVItYnBv0gGiAkFVX3lxTE1OUU9XT21OR2ZxZEZiNGJVQWpzaG12ZUozX3M5LW04ZExYSW83MVhaUWw2aXB4bDJ2TUZtbWgzb1JrS2xjQ1FfUXRMLTJ1c28wbUN2bF9nUDF2dXEyMEk3clV2X1B6dHM3VDBsU19IUmhHQXh6OFR3VWxHN3R2SUZsUHVrNWtteUhwZzRqcUpxa3ZZLWtOcDQybWp5QllDNkFjOW5XSlpDMlRZSFJJb1R2VVVBUkhyajB1MUJWZEp6ZkdybHFrNFJHNGktQjNVdTByR3llajNBWmsxR0hqZmdjUlYzT2MzSU1YZzNjZFJEMC1TT1Y4ZjZxUl9mWHlyTTFQem9MeG5xdllDOXhRZThEbnBpTXpQeHotOE9RejU4WHV3?oc=5"}, {"title": "Traders expect three Fed rate hikes by June as inflation risks rise - Reuters", "source": "Google News", "time": "1 day ago", "summary": "Traders expect three Fed rate hikes by June as inflation risks rise  Reuters", "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPTFRvOTJDZmJIemJfN0M3OHNkaWNsZmExUklvWUxuRGN2RmNnNmpTVzVjQUVORE54UnNkN0tsZHRoejhkYjdGWnJjT2ZvRFlJZDJ3Z1Y1S1lNS3F1OElTX3Qzc0pmcmttMmF5NHhkand4MHFlR1UxOWwwcXdtbzRqV0ljMVctYlRES2Q2ZEttMnVpdmVWTXBqd2JwalFtN2RuY1JnbXd4cUhZWGpYVFE?oc=5"}, {"title": "The Fed Is Preparing To Shatter Trump’s Interest Rate Dream - Newsweek", "source": "Google News", "time": "Dec 31, 2026", "summary": "The Fed Is Preparing To Shatter Trump’s Interest Rate Dream  Newsweek", "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNOUxRUTFrOVI3X2tGSXo5ZEh0cTRQLW04N2x5b0JwdERqamRONENtT1JzM0l5QW94aldjUVBieDhYUzJCaDY2ZUpMRENwM3B5OFpHYmxBQlVJMDNTRVZNYm1zYVR3SVQwd1IwcnB2ZXIyMmZTdDVrUUJnTkdmSWx2MWIwc1lLVUUxc21hUE5sQVVKN1pJaGtr?oc=5"}, {"title": "Fed Minutes Show All Officials Supported December Rate Hike - Bloomberg", "source": "Google News", "time": "Dec 30, 2026", "summary": "Fed Minutes Show All Officials Supported December Rate Hike  Bloomberg", "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOVU9UZVZ6bzFTQThieVV5b1c1Ri0tUnFxV3IyS21sUmprcnJHTTJ4ZFBIWVRpajBUc3FHdEpkTF9GN1FVbjhubVlrcG1ES1pBVUFCNnFINklkRmZBSW8zczNpbHpaQzMteWxCdEZVOW9MNnVKaXBjdTR4QzkzRTdiMVBhQTBBWXZTMENPbTRiT0Ffc1FlRV9JMnVLMDhfOEhhSUVKSVpMajB0UXkxRlFz?oc=5"}, {"title": "Fed Signals More Rate Hikes in 2027, Teeing Up Fresh Clashes With Trump - Realtor.com", "source": "Google News", "time": "Dec 31, 2026", "summary": "Fed Signals More Rate Hikes in 2027, Teeing Up Fresh Clashes With Trump  Realtor.com", "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQTEdkNThLSzE3YkxfZ2N2Z28zSFg1ZmJMbWRUM1F6MF9EQ0pTenc5aVVYZXZVTDZ0SVYzOTYwLWVYTGZPSE15VDRoTGhFVnpPTHg1T3BwUUR2enFob2xkLU94cnIwaWxzMWd3UW9aMUJBZVpxN2ZmdVJ2cVR6RHB0aUJJTmpIM2dDTUVFZ0JNZFM2UGRu?oc=5"}, {"title": "If the Fed Hikes Again in January, Here&#x27;s What History Says Is Coming for the Stock Market - Yahoo Finance", "source": "Google News", "time": "1 day ago", "summary": "If the Fed Hikes Again in January, Here&#x27;s What History Says Is Coming for the Stock Market  Yahoo Finance", "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxOVXROeXJBb0RrWEFueHVuUE1rT0dZQ2w0Y3ZGRXJBdHpPbUVBNUhDMURuODljZmJXcEx3N0Qydy14c2o1WEhmMENCNUlLcXJlcmo4MDB2OTh3bXRYNGlmRUJxcXpsd1RuX2JiWEp5MHRXcUEtQWREZWl2cG5DNWpOdEpCQW9GVzNwVk52YmdEUkN4MXJoOXJaMWxB?oc=5"}, {"title": "Fed Rate Cuts Could be the Big Surprise of 2027 - Barron&#x27;s", "source": "Google News", "time": "1 day ago", "summary": "Fed Rate Cuts Could be the Big Surprise of 2027  Barron&#x27;s", "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNWmd0TkFoX1dSSkRoLWI3NjMyb2lvQ2poVVM5YkItZzI1MEFMREZqNnRESklXbmdXTTVWTkxqUnBkUXVXeFVRZUhidVBRWGUtQVhzTXRXQ0xXVEY5eHZrUVkyVDk4ZWlDRXJRbmVGOXdldlRsYW5vTEw2U3FRUWtGczBB?oc=5"}, {"title": "Will the Fed Hike Rates Again in January? What Investors Should Watch in the Jan. 13 Data - The Motley Fool", "source": "Google News", "time": "Dec 30, 2026", "summary": "Will the Fed Hike Rates Again in January? What Investors Should Watch in the Jan. 13 Data  The Motley Fool", "link": "https://news.google.com/rss/articles/CBMiygFBVV95cUxNNlo1LU5McVdGNzdqY3lRd3dYdnJqamVzOGMxUGdTZm1QQUVmUXF0Qi1WQ2FPa2JQT3BZZjVjb1lZUHZVMXRCV2lrVzdRdEZHS1I0ODBVRE5kMG5mN1J4SFFFWE5ISzF4ZFczM1VEMTVTQmVwVHZ4R0ljbXpzWC1mbnR5M3gwTWpwMHo4UkFEcFlxN3RzUGhaY0xnaU5DdzMwZzhlQzdFaVBnSlUxalB3QzhPclhoM3h5cmJPVHlTd3lvNHdjUmdORDNR?oc=5"}, {"title": "At 3 a.m. tonight, the Federal Reserve&#x27;s final meeting minutes of the year may reveal the pace of interest-rate hikes, with markets pricing in roughly an 85% probability of a rate increase in January. - 富途牛牛", "source": "Google News", "time": "Dec 30, 2026", "summary": "At 3 a.m. tonight, the Federal Reserve&#x27;s final meeting minutes of the year may reveal the pace of interest-rate hikes, with markets pricing in roughly an 85% probability of a rate increase in January.  富途牛牛", "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxOd2FXbjlseFZETkZBQ1VPZ0RJalhCY3BhQUtIeVhfVHRvTXpnd1ZNcWtieVFsX3lfMUczZmMxQXVZYVFnRC1zcEtaeDVDUFozSERKNDVJRHpTbGljY1Z1cnh6NEN6d2lvVktjWWxCRkd1TUR6eDFPR3NrbkFvUXczcUduRVJNVEJRcHBKVVdNbDZJWERENWpKYmVn?oc=5"}, {"title": "FOMC minutes show Fed sees more hikes needed in 2027, two voters favored 50-bps hike in December - Forex Factory", "source": "Google News", "time": "Dec 31, 2026", "summary": "FOMC minutes show Fed sees more hikes needed in 2027, two voters favored 50-bps hike in December  Forex Factory", "link": "https://news.google.com/rss/articles/CBMijwFBVV95cUxOTEI1Ui1GX3JiS0dzM2w0TE42UTNhdm5qckU4cjJNQkVHNXZBaG8tUm9CZjg3eDlYd3BOdHpUVkU4VXNTZS1kWWsyalRQNjFxOHBsUDl3eHdpT1NDd0JUcTFSN3FCM003dVc2YjVkZ0t4alJuV2YyajJWV29qTDZGWXBwVlYwTkdQWE1kM0JmZ9IBlAFBVV95cUxPRW1SdWZXbFFiV09HNGVlN0l1RVZCejVTNFNuMWoyYzFyb0NZRmpTUklOQXN5UnY3VGFHQUNEbU9CRHZuY1FHSThyWWRYZFhLSkdQTnRvbGl6c2o2RTNqLVBKelZnMWQ5MUFPXzhnU3JoUUQ0cThHVC11UFdpN0JBRWdGbHlJcG5SUVVZOV9CNFVmbnVN?oc=5"}, {"title": "FOMC Minutes Lead Wednesday’s U.S. Data Calendar as Traders Weigh 2027 Rate Hikes, Chicago PMI, and Oil Stocks - TipRanks", "source": "Google News", "time": "Dec 30, 2026", "summary": "FOMC Minutes Lead Wednesday’s U.S. Data Calendar as Traders Weigh 2027 Rate Hikes, Chicago PMI, and Oil Stocks  TipRanks", "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPdTRnTExYZHROSVk1VXNtRjlncUJObklXMS1Id2NpZ0NVQ25wb3A4U29MOFpNX0NCcmhKRVdXNmRTRk9OaWdldVBuUWpmTHdfZVJMdUVmU0NjYzFZdVNpVlI1MUxRREVXMDR0ZDQzeUxOcmEzWDZ2RXZmWlczdE9CSGx3OWNubE5mSlpaSUNnR2I1YUR5QzVwbU9qaGF5bl9fVEF3SFNBc0JuQVBYelh4eXo1Um15TU5Eckh1Ylc0ZlVSVy1PSjFPaHJkOWpOdVdqQnc?oc=5"}];
+const ECON_DATA = {"us_fedfunds": {"value": "4.00–4.25%", "note": "FRED · target range", "css": "neu"}, "us_cpi": {"value": "3.7%", "note": "YoY · Nov 2026", "css": "neg"}, "us_core_cpi": {"value": "2.9%", "note": "Core YoY · Nov 2026", "css": "neu"}, "us_gdp": {"value": "4.3%", "note": "Q3 2026 annualised", "css": "pos"}, "us_unemployment": {"value": "4.0%", "note": "Nov 2026", "css": "neu"}, "us_nfp": {"value": "-6K", "note": "Nov 2026", "css": "neg"}, "us_ppi": {"value": "5.7%", "note": "YoY · Nov 2026", "css": "neg"}, "india_repo": {"value": "6.00%", "note": "RBI", "css": "neu"}, "india_cpi": {"value": "2.4%", "note": "FY25 (WB annual)", "css": "pos"}, "india_gdp": {"value": "7.8%", "note": "FY25 (WB annual)", "css": "pos"}, "india_unemp": {"value": "4.2%", "note": "FY25 (WB annual)", "css": "pos"}, "india_wpi": {"value": "1.7%", "note": "FY24 (WB annual)", "css": "neu"}, "india_pmi": {"value": "54.7", "note": "Mfg PMI · news", "css": "pos"}, "india_fiscal": null};
+const X_POSTS_DATA = [{"handle": "realDonaldTrump", "name": "Donald Trump", "tag": "US Politics", "color": "#e05060", "title": "President Signs Order Banning U.S. Money Transfers to Somalia - The Presidential Prayer Team", "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOTG5wTnVmcmNaOVMyMTJaVFRQT2g4QV9rQlQxbnFDNVRRdGxsejQxZ3JrTk1PRXNYb1ZpaklLZEJpekl1bFE3alJ0c2RQYV9rSHVONUhtU1ZlSUZ1QUdBdDREQi1LaTRDblZfZW9vQ3V5NTRnMmN3UTVTN3BxLWlXLVdWRWlxUjBnQU9SbDVwdTVtUGJWYlN0RnNTcHJra0lnNE9jd0tJT2s2YUpFRVlZWQ?oc=5", "summary": "President Signs Order Banning U.S. Money Transfers to Somalia  The Presidential Prayer Team", "time": "7 hours ago", "pubDate": "Sat, 02 Jan 2027 09:00:00 GMT"}, {"handle": "realDonaldTrump", "name": "Donald Trump", "tag": "US Politics", "color": "#e05060", "title": "Trump admin seeks to block restoration of climate change, diversity info at historical sites - ABC News - Breaking News, Latest News and Videos", "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNZGhwSkladTc0akoycGZ6SlV5cVRGUjRuRS0tY09walZMOHdiNC13LUMtN0JucUhiZlhRSDExaGFwSTBZMUprelBSMXdhUWVvR09adnozOVRQOVFBM1FkQkZkY1RDT25MM1g0M2JUTE1oemdjbTFoUzVaRG5Udy1uOVo3NFRzZnZaOUM3d3NrcDFPbUZzRlJtOE9iR2JacFBqbmfSAacBQVVfeXFMT09XSnlyTGFlcjN0bVhhamkzYlZzaG02RkM5Qjc4a2dsQnl1SjRSNEFnS0lCZ1hGUVVXdFdCSDM5Zkh1ckF6SDNCZVRkWElhQVFxTUF3V1lEY0pMMXYtNWNFVFdVZEpxYmFmSzJOck5aRUM1RVBTSXlVVHpCdEY0OHN4ZVIzNE5SSVBHY1RpRzNOQlVHeGFDUU92eWNBcVgydGJfem1GNlk?oc=5", "summary": "Trump admin seeks to block restoration of climate change, diversity info at historical sites  ABC News - Breaking News, Latest News and Videos", "time": "1 day ago", "pubDate": "Fri, 01 Jan 2027 13:31:38 GMT"}, {"handle": "realDonaldTrump", "name": "Donald Trump", "tag": "US Politics", "color": "#e05060", "title": "Trump Invokes Cold War-Era Law Targeting Cuba as Free-Speech Debate Emerges - Newsweek", "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPNWl5WWcwa2lMeVo2ZVdqVDB1NUNlV3l6aHFXYkY0SUlHVW1jbGlhNDhHVTFqUUpuNDdvUzNMdVRuSWw5LW1rWEgtZzhPcmkwRXZtQWs1UDFIbjJxR2xCQTA5b0VzcDhFMUxoN012MFZKaFF5dDlDYVE5S0UtQ3NnR21ucU9PMnh5YnhremZmVGVNdkVHUHVDM05aLXlXS1BZM0lkc1hBMkkwYUJhLUE?oc=5", "summary": "Trump Invokes Cold War-Era Law Targeting Cuba as Free-Speech Debate Emerges  Newsweek", "time": "1 day ago", "pubDate": "Fri, 01 Jan 2027 04:16:00 GMT"}, {"handle": "realDonaldTrump", "name": "Donald Trump", "tag": "US Politics", "color": "#e05060", "title": "Trump signs order to raise tariff on Canadian vehicles, core auto parts to 35% - Automotive News", "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxORHEzeVNOcFFTWWExMWxQZ0h6ZDZRUkprM2lPZzFhVWl0cHN1eURUOE1fdk9BN3V3OUx5R3dxeTRZeHl1dWgxenhsN0laOWdIM3ZaMjZlbXFaSEZoMVlQX1A1RmlPUE9GN1BBWjZkVFUzMkFHSXVTV0lVM2MxYWkxZnl5RzZZeVpmc1E0N1k5bUg?oc=5", "summary": "Trump signs order to raise tariff on Canadian vehicles, core auto parts to 35%  Automotive News", "time": "1 day ago", "pubDate": "Thu, 31 Dec 2026 23:49:00 GMT"}, {"handle": "realDonaldTrump", "name": "Donald Trump", "tag": "US Politics", "color": "#e05060", "title": "U.S. tariffs on Canadian vehicles, auto parts could double to 50% Jan. 1 - Spectrum News", "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQRHN6b1hKcmx3ajlwczNnOWFBUTFjSGNXUzM4dkotUXl4Yld2bHZMUFF3alFxYTRxZG5VWWtrSGJZQlMyQ2RfZWpCQ3ZSZDZOLUExMFlCYkpXUUdGRVJDSk51QkpZVUV4d1FuenUxeUZMaGpqZ0E4LXR1TEFNMHI5dFlKQl8tckE1aXFWM3BxbGoyTlE5elV0aVpBeGdVamJROHBiWVpUNnU2UkdkYnpxXzMwZjU2R2lONzh5YkdB?oc=5", "summary": "U.S. tariffs on Canadian vehicles, auto parts could double to 50% Jan. 1  Spectrum News", "time": "1 day ago", "pubDate": "Thu, 31 Dec 2026 17:17:00 GMT"}];
+const X_ACCOUNTS_META = [{"handle": "elonmusk", "name": "Elon Musk", "tag": "Influencer", "color": "#1d9bf0"}, {"handle": "realDonaldTrump", "name": "Donald Trump", "tag": "US Politics", "color": "#e05060"}, {"handle": "narendramodi", "name": "Narendra Modi", "tag": "India", "color": "#ff9933"}, {"handle": "sama", "name": "Sam Altman", "tag": "Tech/AI", "color": "#10a37f"}, {"handle": "nytimes", "name": "The New York Times", "tag": "News", "color": "#aaaaaa"}, {"handle": "CNN", "name": "CNN", "tag": "News", "color": "#cc0000"}, {"handle": "BBCWorld", "name": "BBC World News", "tag": "News", "color": "#bb1919"}, {"handle": "WSJmarkets", "name": "WSJ Markets", "tag": "Markets", "color": "#0080c6"}, {"handle": "Deltaone", "name": "Walter Bloomberg", "tag": "Markets", "color": "#f5a623"}, {"handle": "Unusual_Whales", "name": "Unusual Whales", "tag": "Options", "color": "#7c3aed"}, {"handle": "FirstSquawk", "name": "First Squawk", "tag": "Breaking", "color": "#16a34a"}];
+
+// ════════════════════════════
+// HYDRATE SIDEBAR FROM SERVER-SIDE DATA
+// (Python-fetched, always fresh, no CORS needed)
+// ════════════════════════════
+function hydrateEconData() {
+  const map = {
+    'us_fedfunds':     { val: 'sbv-fedfunds', note: 'sbn-fedfunds' },
+    'us_cpi':          { val: 'sbv-cpi', note: 'sbn-cpi' },
+    'us_core_cpi':     { val: 'sbv-corecpi', note: 'sbn-corecpi' },
+    'us_gdp':          { val: 'sbv-gdp', note: 'sbn-gdp' },
+    'us_unemployment': { val: 'sbv-unemployment', note: 'sbn-unemployment' },
+    'us_nfp':          { val: 'sbv-nfp', note: 'sbn-nfp' },
+    'us_ppi':          { val: 'sbv-ppi', note: 'sbn-ppi' },
+    'india_repo':      { val: 'sbv-reporate', note: 'sbn-reporate' },
+    'india_cpi':       { val: 'sbv-india-cpi', note: 'sbn-india-cpi' },
+    'india_wpi':       { val: 'sbv-india-wpi', note: 'sbn-india-wpi' },
+    'india_unemp':     { val: 'sbv-india-unemp', note: 'sbn-india-unemp' },
+    'india_pmi':       { val: 'sbv-india-pmi', note: 'sbn-india-pmi' },
+    'india_gdp':       { val: 'sbv-india-gdp', note: 'sbn-india-gdp' },
+    'india_fiscal':    { val: 'sbv-india-fiscal', note: 'sbn-india-fiscal' },
+  };
+
+  for (const [key, ids] of Object.entries(map)) {
+    const d = ECON_DATA[key];
+    if (!d) continue;  // fetch failed server-side, leave for JS fallback
+    const el = document.getElementById(ids.val);
+    if (el) {
+      el.textContent = d.value;
+      el.className = 'sb-econ-val ' + (d.css || 'neu');
+    }
+    if (ids.note && d.note) {
+      const noteEl = document.getElementById(ids.note);
+      if (noteEl) noteEl.innerHTML = d.note + ' <span class="stale-badge">server</span>';
+    }
+  }
+}
+
+// ── Current active category ──
+let currentCat = 'markets';
+let eventFilter = 'all';
+
+// ════════════════════════════
+// EVENT CALENDAR RENDERING
+// ════════════════════════════
+function filterEvents(filter) {
+  eventFilter = filter;
+  document.querySelectorAll('.ecal-filter-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  renderEventCalendar();
+}
+
+function renderEventCalendar() {
+  const body = document.getElementById('ecalBody');
+  let events = EVENT_CALENDAR;
+
+  if (eventFilter === 'HIGH') {
+    events = events.filter(e => e.impact.includes('HIGH'));
+  } else if (eventFilter !== 'all') {
+    events = events.filter(e => e.region === eventFilter);
+  }
+
+  // Group by month
+  const months = {};
+  events.forEach(e => {
+    const key = e.date.slice(0, 7); // YYYY-MM
+    if (!months[key]) months[key] = [];
+    months[key].push(e);
+  });
+
+  let html = '';
+  for (const [monthKey, items] of Object.entries(months)) {
+    const d = new Date(monthKey + '-01');
+    const label = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    html += `<div class="ecal-month-group">
+      <div class="ecal-month-label">${label.toUpperCase()} <span style="color:var(--muted);font-size:10px">(${items.length} events)</span></div>`;
+
+    items.forEach(e => {
+      const dateParts = e.date.split('-');
+      const dayDate = new Date(dateParts[0], dateParts[1]-1, dateParts[2]);
+      const dayStr = dayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', weekday: 'short' });
+
+      const impactCls = e.impact.includes('HIGH') ? 'high' : e.impact.includes('MEDIUM') ? 'medium' : 'low';
+      const statusCls = e.status === 'TODAY' ? 'today'
+        : e.status === 'JUST PASSED' ? 'justpassed'
+        : e.status === 'THIS WEEK' ? 'thisweek'
+        : e.status === 'UPCOMING' ? 'upcoming' : 'scheduled';
+
+      // Days ago label for JUST PASSED
+      const daysAgo = e.days_away < 0 ? Math.abs(e.days_away) : 0;
+      const statusLabel = e.status === 'JUST PASSED'
+        ? `JUST PASSED · ${daysAgo}d ago`
+        : e.status + (e.days_away > 0 ? ' · ' + e.days_away + 'd' : '');
+
+      // Outcome result pill (shown when actual data exists or for JUST PASSED events)
+      let outcomePill = '';
+      if (e.actual) {
+        outcomePill = `<span style="background:rgba(0,200,100,0.15);color:#4ade80;border:1px solid rgba(0,200,100,0.3);font-size:11px;font-weight:700;padding:2px 8px;border-radius:3px;margin-left:8px;">✓ OUTCOME: ${e.actual}</span>`;
+      } else if (e.status === 'JUST PASSED') {
+        outcomePill = `<span style="background:rgba(180,100,255,0.12);color:#c084fc;border:1px solid rgba(180,100,255,0.25);font-size:11px;font-weight:600;padding:2px 8px;border-radius:3px;margin-left:8px;">⏳ Result pending</span>`;
+      }
+
+      html += `<div class="ecal-event">
+        <div class="ecal-date">${dayStr}</div>
+        <div class="ecal-event-title">${e.title}
+          <span class="ecal-region-badge">${e.category}</span>
+          ${e.country ? '<span class="ecal-region-badge">' + e.country + '</span>' : ''}
+          ${outcomePill}
+          ${e.forecast ? '<span style="color:var(--blue);font-size:11px;margin-left:6px">Fcst: ' + e.forecast + '</span>' : ''}
+          ${e.previous ? '<span style="color:var(--muted);font-size:11px;margin-left:4px">Prev: ' + e.previous + '</span>' : ''}
+        </div>
+        <div class="ecal-event-meta">
+          <span class="ecal-impact ${impactCls}">${e.impact}</span>
+          <span class="ecal-status ${statusCls}">${statusLabel}</span>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  // Add related news
+  if (EVENT_NEWS.length > 0) {
+    html += `<div class="ecal-news-section">
+      <div class="ecal-news-title">▶ RELATED EVENT NEWS (${EVENT_NEWS.length} ARTICLES)</div>`;
+    EVENT_NEWS.forEach((n, i) => {
+      const link = n.link && n.link !== '#' ? `<a class="ecal-news-link" href="${n.link}" target="_blank">Read ↗</a>` : '';
+      html += `<div class="ecal-news-item" onclick="this.classList.toggle('open')">
+        <div class="ecal-news-headline">${n.title}</div>
+        <div class="ecal-news-meta">${n.source} · ${n.time}</div>
+        <div class="ecal-news-expand">
+          <div class="ecal-news-summary">${n.summary}</div>
+          ${link}
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  if (!html) html = '<div class="no-news">No events match this filter.</div>';
+  body.innerHTML = html;
+
+  // Update sidebar count
+  const countEl = document.getElementById('ecal-sidebar-count');
+  if (countEl) countEl.textContent = EVENT_CALENDAR.length;
+
+  // Show data source
+  const srcEl = document.getElementById('ecalSource');
+  if (srcEl) {
+    const isLive = EVENT_CALENDAR.length > 0 && EVENT_CALENDAR[0].country;
+    srcEl.innerHTML = isLive
+      ? '<span style="color:var(--green)">● LIVE</span> Trading Economics API'
+      : '<span style="color:var(--yellow)">● FALLBACK</span> Computed Dates';
+  }
+}
+
+// ════════════════════════════
+// RENDER NEWS — NEWSPAPER COLUMN (Option B)
+// ════════════════════════════
+function renderNews(cat) {
+  const d = NEWS_DATA[cat];
+  if (!d) return;
+  const col = document.getElementById('newsCol');
+  const items = d.items;
+  const query = (document.getElementById('newsSearchInput')?.value || '').toLowerCase();
+
+  // Filter items if search query present
+  const filtered = query
+    ? items.filter(item => item.title.toLowerCase().includes(query) || item.summary.toLowerCase().includes(query) || item.source.toLowerCase().includes(query))
+    : items;
+
+  if (!filtered || filtered.length === 0) {
+    col.innerHTML = '<div class="no-news">' + (query ? 'No articles match your filter.' : 'No articles available for this category.') + '</div>';
+    document.getElementById('newsTitle').textContent = '▶ ' + d.label + ' — 0 ARTICLES';
+    return;
+  }
+
+  // Build HTML safely — titles/sources are already escaped by Python
+  col.innerHTML = filtered.map((item, i) => {
+    const num = String(i + 1).padStart(2, '0');
+    const link = item.link && item.link !== '#'
+      ? `<a class="nc-link" href="${item.link}" target="_blank" rel="noopener">Read Full Article ↗</a>`
+      : '';
+    return `<div class="nc-item" onclick="toggleNC(this)" tabindex="0" role="button" aria-expanded="false" id="nc-${cat}-${i}">
+  <div class="nc-row">
+    <span class="nc-num">${num}</span>
+    <span class="nc-headline">${item.title}</span>
+    <span class="nc-arrow">▼</span>
+  </div>
+  <div class="nc-expand-body" id="nc-exp-${cat}-${i}">
+    <div class="nc-meta">
+      <span class="nc-src">${item.source}</span>
+      <span class="nc-sep">·</span>
+      <span class="nc-time">${item.time}</span>
+    </div>
+    <div class="nc-summary">${item.summary}</div>
+    ${link}
+  </div>
+</div>`;
+  }).join('');
+
+  document.getElementById('newsTitle').textContent = '▶ ' + d.label + ' — ' + filtered.length + (query ? '/' + items.length : '') + ' ARTICLES';
+}
+function toggleNC(row) {
+  row.classList.toggle('open');
+  const exp = row.querySelector('.nc-expand-body');
+  if (exp) exp.classList.toggle('open');
+  row.setAttribute('aria-expanded', row.classList.contains('open'));
+}
+
+// ════════════════════════════
+// SEARCH / FILTER NEWS
+// ════════════════════════════
+function filterNews() {
+  renderNews(currentCat);
+}
+
+// ════════════════════════════
+// THEME TOGGLE (DARK ↔ LIGHT)
+// ════════════════════════════
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  const isLight = document.body.classList.contains('light');
+  localStorage.setItem('nf-theme', isLight ? 'light' : 'dark');
+}
+// Restore theme from last visit
+if (localStorage.getItem('nf-theme') === 'light') document.body.classList.add('light');
+
+// ════════════════════════════
+// SCROLL-TO-TOP
+// ════════════════════════════
+function scrollToTop() {
+  const mainEl = document.querySelector('.main');
+  if (mainEl) mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+}
+(function() {
+  const mainEl = document.querySelector('.main');
+  const btn = document.getElementById('scrollTopBtn');
+  if (mainEl && btn) {
+    mainEl.addEventListener('scroll', () => {
+      btn.classList.toggle('visible', mainEl.scrollTop > 300);
+    });
+  }
+})();
+
+// ════════════════════════════
+// HAMBURGER / SIDEBAR DRAWER
+// ════════════════════════════
+function toggleSidebar() {
+  const sidebar = document.querySelector('.sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  const isOpen  = sidebar.classList.contains('open');
+  sidebar.classList.toggle('open', !isOpen);
+  overlay.classList.toggle('open', !isOpen);
+}
+
+// ════════════════════════════
+// SWITCH CATEGORY
+// ════════════════════════════
+function switchCat(cat, sidebarEl) {
+  currentCat = cat;
+
+  // Update sidebar items
+  document.querySelectorAll('.sb-item').forEach(el => el.classList.remove('active'));
+  const sbEl = document.getElementById('sb-' + cat);
+  if (sbEl) sbEl.classList.add('active');
+
+  // Update tabs
+  document.querySelectorAll('.cat-tab').forEach(el => el.classList.remove('active'));
+  const tabEl = document.getElementById('tab-' + cat);
+  if (tabEl) tabEl.classList.add('active');
+
+  // Toggle panels
+  const newsPanel  = document.getElementById('newsPanel');
+  const ecalPanel  = document.getElementById('eventCalendarPanel');
+  const xPanel     = document.getElementById('xPostsPanel');
+  const searchBox  = document.querySelector('.news-search');
+
+  // Hide all special panels first
+  if (newsPanel)  newsPanel.style.display = '';
+  if (ecalPanel)  ecalPanel.classList.remove('active');
+  if (xPanel)     xPanel.classList.remove('active');
+  if (searchBox)  searchBox.style.display = '';
+
+  if (cat === 'event_calendar') {
+    if (newsPanel) newsPanel.style.display = 'none';
+    if (ecalPanel) ecalPanel.classList.add('active');
+    if (searchBox) searchBox.style.display = 'none';
+    renderEventCalendar();
+  } else if (cat === 'x_posts') {
+    if (newsPanel) newsPanel.style.display = 'none';
+    if (xPanel)    xPanel.classList.add('active');
+    if (searchBox) searchBox.style.display = 'none';
+    renderXPosts('all');
+  } else {
+    renderNews(cat);
+  }
+}
+
+// ════════════════════════════
+// X POSTS — RENDER & FILTER
+// ════════════════════════════
+let xPostFilter = 'all';
+
+function initXAccountFilters() {
+  const wrap = document.getElementById('xAccountFilters');
+  if (!wrap) return;
+  // Build per-account filter buttons from meta
+  X_ACCOUNTS_META.forEach(acc => {
+    const btn = document.createElement('button');
+    btn.className = 'xacc-filter';
+    btn.textContent = '@' + acc.handle;
+    btn.style.borderColor = acc.color + '55';
+    btn.onclick = function() { filterXPosts(acc.handle, this); };
+    wrap.appendChild(btn);
+  });
+
+  // Update sidebar count
+  const countEl = document.getElementById('xposts-sidebar-count');
+  if (countEl) countEl.textContent = X_POSTS_DATA.length;
+
+  // Update header label
+  const lbl = document.getElementById('xposts-count-label');
+  if (lbl) lbl.textContent = X_POSTS_DATA.length;
+}
+
+function filterXPosts(handle, btnEl) {
+  xPostFilter = handle;
+  document.querySelectorAll('.xacc-filter').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  renderXPosts(handle);
+}
+
+function renderXPosts(handle) {
+  const body = document.getElementById('xPostsBody');
+  if (!body) return;
+
+  const posts = handle === 'all'
+    ? X_POSTS_DATA
+    : X_POSTS_DATA.filter(p => p.handle === handle);
+
+  if (!posts || posts.length === 0) {
+    const hasAny = X_POSTS_DATA.length > 0;
+    body.innerHTML = `
+      <div class="xposts-no-data-note">
+        ℹ️ <strong>How X Posts work:</strong> Posts are fetched via free RSS bridges (RSSHub / Nitter).
+        These bridges may be temporarily blocked by X. Re-run the script to retry fetching.
+        If posts still don't appear, the bridge for this account may be down — try again later.
+      </div>
+      <div class="xposts-empty">
+        <span class="x-big">𝕏</span>
+        ${handle === 'all'
+          ? 'No posts from the last 2 days were fetched.<br>Re-run the Python script to refresh.'
+          : 'No posts from <strong>@' + handle + '</strong> in the last 2 days.<br>The RSS bridge may be temporarily unavailable.'
+        }
+      </div>`;
+    return;
+  }
+
+  // Group by account for visual separation when showing ALL
+  let html = '';
+  if (handle !== 'all') {
+    html = posts.map(p => xPostCardHTML(p)).join('');
+  } else {
+    // Group by account handle preserving recency order, show divider per account
+    let lastHandle = null;
+    posts.forEach(p => {
+      if (p.handle !== lastHandle) {
+        if (lastHandle !== null) html += '<div class="xpost-divider">· · ·</div>';
+        lastHandle = p.handle;
+      }
+      html += xPostCardHTML(p);
+    });
+  }
+
+  body.innerHTML = html;
+}
+
+function xPostCardHTML(p) {
+  // Avatar: first 2 chars of name
+  const initials = p.name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+  const linkHtml = p.link && p.link !== '#'
+    ? `<a class="xpost-link" href="${p.link}" target="_blank" rel="noopener">View on X ↗</a>`
+    : '';
+  // Clean up summary — strip repeated title text
+  const text = p.summary && p.summary.length > 10 && p.summary !== p.title
+    ? p.summary
+    : p.title;
+
+  return `<div class="xpost-card">
+  <div class="xpost-account-row">
+    <div class="xpost-avatar" style="background:${p.color}">${initials}</div>
+    <div>
+      <div class="xpost-name">${p.name}</div>
+      <div class="xpost-handle">@${p.handle}</div>
+    </div>
+    <span class="xpost-tag">${p.tag}</span>
+    <span class="xpost-time">${p.time}</span>
+  </div>
+  <div class="xpost-text">${text}</div>
+  <div class="xpost-footer">${linkHtml}</div>
+</div>`;
+}
+
+// ════════════════════════════
+// TOGGLE ECON SECTIONS IN SIDEBAR
+// ════════════════════════════
+function toggleEcon(id) {
+  const body  = document.getElementById('body-'  + id);
+  const arrow = document.getElementById('arrow-' + id);
+  if (!body) return;
+  body.classList.toggle('collapsed');
+  arrow.classList.toggle('collapsed');
+  // Set explicit max-height for smooth animation
+  if (!body.classList.contains('collapsed')) {
+    body.style.maxHeight = body.scrollHeight + 'px';
+  } else {
+    body.style.maxHeight = '0';
+  }
+}
+
+// ════════════════════════════
+// TICKER STRIP
+// ════════════════════════════
+const TICKER_SYMBOLS = [
+  ['GIFT NIFTY', 'gift-nifty'],
+  ['DOW',    'dow'],
+  ['S&P 500','sp500'],
+  ['NASDAQ', 'nasdaq'],
+  ['VIX',    'vix'],
+  ['10Y',    'us10y'],
+  ['2Y',     'us2y'],
+  ['CRUDE',  'oil'],
+  ['GOLD',   'gold'],
+  ['SILVER', 'silver'],
+  ['USD IDX','dollar'],
+  ['USD/INR','usdinr'],
+];
+
+function buildTicker() {
+  const track = document.getElementById('tickerTrack');
+  // Double for seamless loop
+  const items = [...TICKER_SYMBOLS, ...TICKER_SYMBOLS];
+  track.innerHTML = items.map(([name, key]) => `
+    <span class="ticker-item" data-key="${key}">
+      <span class="t-sym">${name}</span>
+      <span class="t-val t-neu" data-tv="${key}">--</span>
+    </span>
+  `).join('');
+}
+
+function updateTicker(key, val, pct) {
+  const els = document.querySelectorAll('[data-tv="' + key + '"]');
+  if (!els.length) return;
+  const p = parseFloat(pct);
+  const text = val + (pct ? ' (' + (p >= 0 ? '+' : '') + pct + '%)' : '');
+  const cls = 't-val ' + (p > 0 ? 't-pos' : p < 0 ? 't-neg' : 't-neu');
+  els.forEach(e => {
+    e.textContent = text;
+    e.className = cls;
+  });
+}
+
+// ════════════════════════════
+// INDICATOR CARD UPDATE
+// ════════════════════════════
+function updateCard(id, value, change, pchange) {
+  const vEl = document.getElementById('val-' + id);
+  const cEl = document.getElementById('chg-' + id);
+  const card = document.getElementById('card-' + id);
+  if (vEl) vEl.textContent = value;
+  if (cEl) {
+    const p = parseFloat(pchange);
+    const sign = p >= 0 ? '+' : '';
+    cEl.textContent = sign + change + ' (' + sign + pchange + '%)';
+    const cls = p > 0 ? 'pos' : p < 0 ? 'neg' : 'neu';
+    cEl.className = 'ind-chg ' + cls;
+    if (card) card.className = 'ind-cell ' + cls;
+  }
+  // Update sidebar
+  const sbEl = document.getElementById('sbv-' + id);
+  if (sbEl) {
+    sbEl.textContent = value;
+    const p = parseFloat(pchange);
+    sbEl.className = 'sb-ind-val ' + (p > 0 ? 'pos' : p < 0 ? 'neg' : 'neu');
+  }
+  updateTicker(id, value, pchange);
+}
+
+// ════════════════════════════
+// YAHOO FINANCE FETCH
+// ════════════════════════════
+const SYMBOLS = {
+  'dow':    '^DJI',
+  'sp500':  '^GSPC',
+  'nasdaq': '^IXIC',
+  'vix':    '^VIX',
+  'us10y':  '^TNX',
+  'us2y':   '^IRX',
+  'oil':    'CL=F',
+  'dollar': 'DX-Y.NYB',
+  'gold':   'GC=F',
+  'silver': 'SI=F',
+  'usdinr': 'INR=X'
+};
+
+// Multiple CORS proxies for resilience
+const CORS_PROXIES = [
+  (u) => 'https://corsproxy.io/?' + encodeURIComponent(u),
+  (u) => 'https://api.allorigins.win/get?url=' + encodeURIComponent(u),
+  (u) => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u),
+  (u) => 'https://thingproxy.freeboard.io/fetch/' + u,
+  (u) => u  // direct (may work for some APIs)
+];
+
+async function fetchWithProxies(url, opts = {}) {
+  for (const mkProxy of CORS_PROXIES) {
+    try {
+      const proxied = mkProxy(url);
+      const r = await fetch(proxied, { mode: 'cors', signal: AbortSignal.timeout(10000), ...opts });
+      if (!r.ok) continue;
+      return r;
+    } catch(e) { /* try next */ }
+  }
+  throw new Error('All proxies failed for ' + url);
+}
+
+async function fetchYahoo(key, sym) {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${sym}?interval=1d&range=1d`;
+  for (const mkProxy of CORS_PROXIES) {
+    try {
+      const u = mkProxy(url);
+      const r = await fetch(u, {mode: 'cors', signal: AbortSignal.timeout(8000)});
+      if (!r.ok) continue;
+      let d = await r.json();
+      if (d.contents) d = JSON.parse(d.contents);
+      const meta = d?.chart?.result?.[0]?.meta;
+      if (!meta) continue;
+      const cur = meta.regularMarketPrice;
+      const prev = meta.chartPreviousClose || meta.previousClose;
+      if (!cur || !prev) continue;
+      const chg = (cur - prev).toFixed(2);
+      const pct = (((cur - prev) / prev) * 100).toFixed(2);
+      let val;
+      if (['dow', 'sp500', 'nasdaq'].includes(key)) {
+        val = cur.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      } else if (key === 'vix') {
+        val = cur.toFixed(2);
+      } else if (['us10y', 'us2y'].includes(key)) {
+        val = cur.toFixed(2) + '%';
+      } else if (key === 'dollar') {
+        val = cur.toFixed(2);
+      } else if (key === 'usdinr') {
+        val = '₹' + cur.toFixed(2);
+      } else {
+        val = '$' + cur.toFixed(2);
+      }
+      updateCard(key, val, chg, pct);
+      // Extra sidebar updates for usdinr
+      if (key === 'usdinr') {
+        const sbEl = document.getElementById('sbv-usdinr');
+        if (sbEl) { sbEl.textContent = '₹' + cur.toFixed(2); }
+        const sbEl2 = document.getElementById('sbv-usdinr2');
+        if (sbEl2) { sbEl2.textContent = '₹' + cur.toFixed(2); }
+      }
+      return true;
+    } catch (e) { /* try next */ }
+  }
+  return false;
+}
+
+// ════════════════════════════
+// GIFT NIFTY FETCH
+// ════════════════════════════
+async function fetchGiftNifty() {
+  // Attempt 1: NSE IFSC via CORS proxy
+  const nseUrl = 'https://www.nseifsc.com/market/GetIndexChartDetails?indices=NIFTY50&type=I';
+  try {
+    const r = await fetch('https://corsproxy.io/?' + encodeURIComponent(nseUrl), {mode: 'cors', signal: AbortSignal.timeout(6000)});
+    if (r.ok) {
+      const d = await r.json();
+      if (d && d.length > 0) {
+        const last = d[d.length - 1];
+        const first = d[0];
+        const cur = parseFloat(last[1]);
+        const prev = parseFloat(first[1]);
+        if (cur && prev) {
+          const chg = (cur - prev).toFixed(2);
+          const pct = (((cur - prev) / prev) * 100).toFixed(2);
+          const val = cur.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+          const vEl = document.getElementById('val-gift-nifty');
+          const cEl = document.getElementById('chg-gift-nifty');
+          const card = document.getElementById('card-gift-nifty');
+          if (vEl) vEl.textContent = val;
+          if (cEl) {
+            const p = parseFloat(pct);
+            const sign = p >= 0 ? '+' : '';
+            cEl.textContent = sign + chg + ' (' + sign + pct + '%) · NSE IX';
+            const cls = p > 0 ? 'pos' : p < 0 ? 'neg' : 'neu';
+            cEl.className = 'ind-chg ' + cls;
+            if (card) card.className = 'ind-cell ' + cls;
+          }
+          updateTicker('gift-nifty', val, pct);
+          // sidebar nifty
+          const sbN = document.getElementById('sbv-nifty');
+          if (sbN) { sbN.textContent = val; sbN.className = 'sb-ind-val ' + (parseFloat(pct) > 0 ? 'pos' : parseFloat(pct) < 0 ? 'neg' : 'neu'); }
+          return;
+        }
+      }
+    }
+  } catch (e) { /* fall through */ }
+
+  // Attempt 2: Stooq
+  try {
+    const stooqUrl = 'https://stooq.com/q/l/?s=nifty.ix&f=sd2t2ohlcv&e=csv';
+    const r = await fetch('https://corsproxy.io/?' + encodeURIComponent(stooqUrl), {signal: AbortSignal.timeout(5000)});
+    if (r.ok) {
+      const text = await r.text();
+      const lines = text.trim().split('\n');
+      if (lines.length >= 2) {
+        const cols = lines[1].split(',');
+        const close = parseFloat(cols[6]);
+        const open = parseFloat(cols[3]);
+        if (close && open) {
+          const chg = (close - open).toFixed(2);
+          const pct = (((close - open) / open) * 100).toFixed(2);
+          const val = close.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+          const vEl = document.getElementById('val-gift-nifty');
+          const cEl = document.getElementById('chg-gift-nifty');
+          const card = document.getElementById('card-gift-nifty');
+          if (vEl) vEl.textContent = val;
+          if (cEl) {
+            const p = parseFloat(pct);
+            const sign = p >= 0 ? '+' : '';
+            cEl.textContent = sign + chg + ' (' + sign + pct + '%) · NSE IX ~';
+            const cls = p > 0 ? 'pos' : p < 0 ? 'neg' : 'neu';
+            cEl.className = 'ind-chg ' + cls;
+            if (card) card.className = 'ind-cell ' + cls;
+          }
+          updateTicker('gift-nifty', val, pct);
+          return;
+        }
+      }
+    }
+  } catch (e) { /* fall through */ }
+
+  // Attempt 3: Fallback – Nifty 50 spot as proxy
+  try {
+    const url = 'https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=1d&range=1d';
+    const r = await fetch('https://corsproxy.io/?' + encodeURIComponent(url), {mode: 'cors', signal: AbortSignal.timeout(5000)});
+    if (r.ok) {
+      const d = await r.json();
+      const meta = d?.chart?.result?.[0]?.meta;
+      if (meta) {
+        const cur = meta.regularMarketPrice;
+        const prev = meta.chartPreviousClose || meta.previousClose;
+        if (cur && prev) {
+          const chg = (cur - prev).toFixed(2);
+          const pct = (((cur - prev) / prev) * 100).toFixed(2);
+          const val = cur.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+          const titleEl = document.querySelector('#card-gift-nifty .ind-name');
+          if (titleEl) titleEl.textContent = '⚠ NIFTY 50 (GIFT proxy)';
+          const vEl = document.getElementById('val-gift-nifty');
+          const cEl = document.getElementById('chg-gift-nifty');
+          const card = document.getElementById('card-gift-nifty');
+          if (vEl) vEl.textContent = val;
+          if (cEl) {
+            const p = parseFloat(pct);
+            const sign = p >= 0 ? '+' : '';
+            cEl.textContent = sign + chg + ' (' + sign + pct + '%) · INR spot';
+            const cls = p > 0 ? 'pos' : p < 0 ? 'neg' : 'neu';
+            cEl.className = 'ind-chg ' + cls;
+            if (card) card.className = 'ind-cell ' + cls;
+          }
+          updateTicker('gift-nifty', val, pct);
+          // sidebar sensex/nifty
+          const sbN = document.getElementById('sbv-nifty');
+          if (sbN) { sbN.textContent = val; sbN.className = 'sb-ind-val ' + (parseFloat(pct) > 0 ? 'pos' : parseFloat(pct) < 0 ? 'neg' : 'neu'); }
+          return;
+        }
+      }
+    }
+  } catch (e) { /* fall through */ }
+
+  // Hard fallback
+  const vEl = document.getElementById('val-gift-nifty');
+  const cEl = document.getElementById('chg-gift-nifty');
+  if (vEl) vEl.textContent = 'N/A';
+  if (cEl) cEl.textContent = 'Data unavailable';
+}
+
+// ════════════════════════════
+// CPI via FRED CSV (CORS proxy)
+// ════════════════════════════
+async function fetchCPI() {
+  const csvUrl = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCSL';
+  try {
+    const r = await fetchWithProxies(csvUrl);
+    let text = await r.text();
+    try { const j = JSON.parse(text); if (j.contents) text = j.contents; } catch(e) {}
+    const lines = text.trim().split('\n').filter(l => l && !l.startsWith('DATE'));
+    if (lines.length < 13) throw new Error('Not enough data');
+    const lastLine = lines[lines.length - 1].split(',');
+    const prevLine = lines[lines.length - 13].split(',');
+    const lastVal = parseFloat(lastLine[1]);
+    const prevVal = parseFloat(prevLine[1]);
+    if (isNaN(lastVal) || isNaN(prevVal) || prevVal === 0) throw new Error('Bad values');
+    const yoy = (((lastVal - prevVal) / prevVal) * 100).toFixed(1);
+    const date = lastLine[0];
+    const d = new Date(date + 'T12:00:00Z');
+    const label = d.toLocaleString('en-US', {month: 'short', year: 'numeric', timeZone: 'UTC'});
+    const vEl = document.getElementById('val-cpi');
+    const cEl = document.getElementById('chg-cpi');
+    const card = vEl ? vEl.closest('.ind-cell') : null;
+    if (vEl) vEl.textContent = yoy + '%';
+    if (cEl) cEl.textContent = 'YoY · ' + label;
+    if (card) {
+      const p = parseFloat(yoy);
+      card.className = 'ind-cell ' + (p > 3 ? 'neg' : p <= 2 ? 'pos' : 'neu');
+    }
+    // Update sidebar CPI
+    const sbCpi = document.getElementById('sbv-cpi');
+    if (sbCpi) { sbCpi.textContent = yoy + '%'; sbCpi.className = 'sb-econ-val ' + (parseFloat(yoy) > 3 ? 'neg' : parseFloat(yoy) <= 2 ? 'pos' : 'neu'); }
+  } catch (e) {
+    const vEl = document.getElementById('val-cpi');
+    const cEl = document.getElementById('chg-cpi');
+    if (vEl) vEl.textContent = '—';
+    if (cEl) cEl.textContent = '—';
+    const sbCpi = document.getElementById('sbv-cpi');
+    if (sbCpi) sbCpi.textContent = '—';
+  }
+}
+
+// ════════════════════════════
+// FED FUNDS RATE via FRED CSV
+// ════════════════════════════
+// ════════════════════════════
+// SHARED FRED CSV HELPER
+// ════════════════════════════
+// ════════════════════════════
+// USA: CORE CPI (CPILFESL)
+// ════════════════════════════
+// ════════════════════════════
+// USA: GDP GROWTH (A191RL1Q225SBEA)
+// ════════════════════════════
+// ════════════════════════════
+// USA: UNEMPLOYMENT (UNRATE)
+// ════════════════════════════
+// ════════════════════════════
+// USA: NFP (PAYEMS – MoM change)
+// ════════════════════════════
+// ════════════════════════════
+// USA: PPI YoY (PPIFIS)
+// ════════════════════════════
+// ════════════════════════════
+// INDIA: World Bank API helper
+// ════════════════════════════
+// ════════════════════════════
+// INDIA: CPI (World Bank FP.CPI.TOTL.ZG)
+// ════════════════════════════
+// ════════════════════════════
+// INDIA: GDP Growth (World Bank NY.GDP.MKTP.KD.ZG)
+// ════════════════════════════
+// ════════════════════════════
+// INDIA: Unemployment (World Bank SL.UEM.TOTL.ZS)
+// ════════════════════════════
+// ════════════════════════════
+// INDIA: Repo Rate — 2 reliable free sources (no API key)
+// ════════════════════════════// ════════════════════════════
+// INDIA: WPI via World Bank (FP.WPI.TOTL)
+// ════════════════════════════
+// ════════════════════════════
+// INDIA: Mfg PMI — no free official API;
+//   try a proxy to tradingeconomics data
+// ════════════════════════════
+// ════════════════════════════
+// INDIA: Fiscal Deficit (World Bank GC.BAL.CASH.GD.ZS)
+// ════════════════════════════
+// ════════════════════════════
+// CLOCK & REFRESH
+// ════════════════════════════
+function updateClock() {
+  const now = new Date();
+  const fmtSec = (tz) => now.toLocaleString('en-US', {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true, timeZone: tz});
+  const fmtMin = (tz) => now.toLocaleString('en-US', {hour: '2-digit', minute: '2-digit', hour12: true, timeZone: tz});
+
+  const cst = fmtSec('America/Chicago');
+  const ist = fmtSec('Asia/Kolkata');
+  const sgt = fmtSec('Asia/Singapore');
+
+  const elCST = document.getElementById('clockCST');
+  const elIST = document.getElementById('clockIST');
+  const elSGT = document.getElementById('clockSGT');
+  const elDate = document.getElementById('clockbarDate');
+
+  if (elCST) elCST.textContent = cst;
+  if (elIST) elIST.textContent = ist;
+  if (elSGT) elSGT.textContent = sgt;
+  if (elDate) {
+    elDate.textContent = '📅 ' + now.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric', timeZone:'Asia/Kolkata'});
+  }
+
+  const st = document.getElementById('statusClock');
+  if (st) st.textContent = fmtSec('Asia/Kolkata') + ' IST';
+  const ref = document.getElementById('newsSubtitle');
+  if (ref) {
+    ref.textContent = 'Click any headline to expand · Last refresh: ' + fmtMin('Asia/Kolkata') + ' IST';
+  }
+}
+
+let isFirstLoad = true;
+
+async function loadAll() {
+  fetchGiftNifty();
+  await Promise.all(
+    Object.entries(SYMBOLS).map(async ([k, s]) => {
+      const ok = await fetchYahoo(k, s);
+      if (!ok) {
+        const vEl = document.getElementById('val-' + k);
+        const cEl = document.getElementById('chg-' + k);
+        if (vEl) vEl.textContent = 'N/A';
+        if (cEl) cEl.textContent = 'Unavailable';
+      }
+    })
+  );
+  updateClock();
+  if (isFirstLoad) {
+    setTimeout(() => document.getElementById('loadingOverlay').classList.remove('visible'), 500);
+    isFirstLoad = false;
+  }
+}
+
+// ════════════════════════════
+// KEYBOARD NAVIGATION
+// ════════════════════════════
+document.addEventListener('keydown', (e) => {
+  if (e.target.classList.contains('sb-item') && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    e.target.click();
+  }
+  if (e.target.classList.contains('nc-item') && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    toggleNC(e.target);
+  }
+  if (e.target.classList.contains('cat-tab') && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    e.target.click();
+  }
+});
+
+// ════════════════════════════
+// INIT
+// ════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  buildTicker();
+  renderNews('markets');
+  // Set event calendar sidebar count
+  const ecalCount = document.getElementById('ecal-sidebar-count');
+  if (ecalCount) ecalCount.textContent = EVENT_CALENDAR.length;
+
+  // Hydrate sidebar with server-fetched data (instant, no CORS)
+  hydrateEconData();
+
+  // Set initial max-height for smooth collapse animation
+  ['usa', 'india'].forEach(id => {
+    const body = document.getElementById('body-' + id);
+    if (body) body.style.maxHeight = body.scrollHeight + 'px';
+  });
+
+  if (!sessionStorage.getItem('visited')) {
+    document.getElementById('loadingOverlay').classList.add('visible');
+    sessionStorage.setItem('visited', '1');
+  }
+
+  loadAll();
+  fetchCPI();
+  // USA economic indicators (FRED)
+  // India economic indicators (World Bank + RBI)
+  setInterval(loadAll, 5 * 60 * 1000);
+  setInterval(updateClock, 1000);
+
+  // Init X Posts account filter buttons
+  initXAccountFilters();
+
+  // ── Drag-to-scroll for category tabs ──
+  const catTabs = document.getElementById('catTabs');
+  if (catTabs) {
+    let isDown = false, startX = 0, scrollStart = 0, hasDragged = false;
+    catTabs.style.cursor = 'grab';
+
+    catTabs.addEventListener('mousedown', e => {
+      isDown = true; hasDragged = false;
+      startX = e.pageX;
+      scrollStart = catTabs.scrollLeft;
+      catTabs.style.cursor = 'grabbing';
+      catTabs.style.userSelect = 'none';
+      e.preventDefault();
+    });
+
+    document.addEventListener('mouseup', () => {
+      isDown = false;
+      catTabs.style.cursor = 'grab';
+      catTabs.style.userSelect = '';
+    });
+
+    document.addEventListener('mousemove', e => {
+      if (!isDown) return;
+      const dx = e.pageX - startX;
+      if (Math.abs(dx) > 4) hasDragged = true;
+      catTabs.scrollLeft = scrollStart - dx;
+    });
+
+    // Suppress click on tabs if we actually dragged
+    catTabs.addEventListener('click', e => {
+      if (hasDragged) { e.stopPropagation(); e.preventDefault(); hasDragged = false; }
+    }, true);
+
+    // Touch support
+    let touchStartX = 0, touchScrollStart = 0;
+    catTabs.addEventListener('touchstart', e => {
+      touchStartX = e.touches[0].pageX;
+      touchScrollStart = catTabs.scrollLeft;
+    }, { passive: true });
+    catTabs.addEventListener('touchmove', e => {
+      catTabs.scrollLeft = touchScrollStart - (e.touches[0].pageX - touchStartX);
+    }, { passive: true });
+  }
+
+  // Scroll-to-top observer
+  const mainEl = document.querySelector('.main');
+  const btn = document.getElementById('scrollTopBtn');
+  if (mainEl && btn) {
+    mainEl.addEventListener('scroll', () => {
+      btn.classList.toggle('visible', mainEl.scrollTop > 300);
+    });
+  }
+});
+</script>
+</body>
+</html>
